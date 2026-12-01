@@ -4,6 +4,7 @@ import { LogOut, Menu, Plus, UserRound, X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { Avatar } from '@/components/ui/Avatar';
 import { buttonStyles } from '@/components/ui/Button';
+import { PrayerTimesBar } from '@/components/layout/PrayerTimesBar';
 import { cn, ROLE_LABELS } from '@/lib/format';
 
 export const NAV_ITEMS = [
@@ -36,6 +37,7 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-[1000] border-b border-navy-100 bg-white/85 backdrop-blur-md">
+      <PrayerTimesBar />
       <div className="container-app flex h-16 items-center justify-between gap-4">
         <Logo />
 

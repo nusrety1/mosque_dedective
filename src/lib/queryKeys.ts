@@ -6,4 +6,5 @@ export const queryKeys = {
   suggestions: (mosqueId: string) => ['suggestions', mosqueId] as const,
   leaderboards: ['leaderboards'] as const,
   reviewableMosques: ['reviewable-mosques'] as const,
+  prayerTimes: (scope: string, location: string) => ['prayer-times', scope, location] as const,
 };

@@ -13,11 +13,12 @@ export type GeolocationStatus = 'idle' | 'locating' | 'granted' | 'denied' | 'un
  * Tarayıcı konumunu dener, başarısız olursa varsayılan konuma düşer.
  * Gerçek konum izni senaryosu için hazır bir yapı; mock akışta varsayılan konum kullanılır.
  */
-export function useGeolocation() {
+export function useGeolocation({ enabled = true }: { enabled?: boolean } = {}) {
   const [coords, setCoords] = useState<Coords>(DEFAULT_LOCATION);
   const [status, setStatus] = useState<GeolocationStatus>('idle');
 
   useEffect(() => {
+    if (!enabled) return;
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       setStatus('unsupported');
       return;
