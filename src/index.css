@@ -1,0 +1,143 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: 'Manrope', 'Inter', ui-sans-serif, system-ui, sans-serif;
+
+  /* Zümrüt yeşili - ana marka rengi */
+  --color-brand-50: #ecfdf5;
+  --color-brand-100: #d1fae5;
+  --color-brand-200: #a7f3d0;
+  --color-brand-300: #6ee7b7;
+  --color-brand-400: #34d399;
+  --color-brand-500: #10b981;
+  --color-brand-600: #059669;
+  --color-brand-700: #047857;
+  --color-brand-800: #065f46;
+  --color-brand-900: #064e3b;
+  --color-brand-950: #022c22;
+
+  /* Lacivert - koyu yüzeyler ve tipografi */
+  --color-navy-50: #f4f7fb;
+  --color-navy-100: #e8eef7;
+  --color-navy-200: #cfdcee;
+  --color-navy-300: #a8bee0;
+  --color-navy-400: #7896cc;
+  --color-navy-500: #5675b5;
+  --color-navy-600: #415c98;
+  --color-navy-700: #364a7b;
+  --color-navy-800: #2a3a60;
+  --color-navy-900: #1b2742;
+  --color-navy-950: #0e172a;
+
+  --radius-card: 1.125rem;
+
+  --shadow-soft: 0 1px 2px rgb(14 23 42 / 0.04), 0 8px 24px -12px rgb(14 23 42 / 0.18);
+  --shadow-lift: 0 2px 4px rgb(14 23 42 / 0.05), 0 18px 40px -18px rgb(14 23 42 / 0.28);
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-navy-50 font-sans text-navy-900 antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display text-navy-950;
+  }
+
+  ::selection {
+    @apply bg-brand-200 text-navy-950;
+  }
+}
+
+@layer components {
+  .container-app {
+    @apply mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8;
+  }
+
+  .card {
+    @apply rounded-card border border-navy-100 bg-white shadow-soft;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-navy-100 bg-white px-3 py-1 text-xs font-medium text-navy-700;
+  }
+
+  .focus-ring {
+    @apply outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60 focus-visible:ring-offset-2 focus-visible:ring-offset-white;
+  }
+}
+
+/* Leaflet - temaya uyumlu ince ayarlar */
+.leaflet-container {
+  font-family: var(--font-sans);
+  background: #dfe7f1;
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 14px;
+  box-shadow: var(--shadow-lift);
+}
+
+.leaflet-popup-content {
+  margin: 0.85rem 1rem;
+}
+
+.leaflet-bar a {
+  color: #1b2742;
+}
+
+.leaflet-control-attribution {
+  font-size: 10px;
+  background: rgb(255 255 255 / 0.75) !important;
+}
+
+/* Özel harita işaretçisi */
+.mosque-pin {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px 999px 999px 4px;
+  transform: rotate(45deg);
+  border: 2.5px solid #fff;
+  box-shadow: 0 6px 16px -4px rgb(14 23 42 / 0.5);
+}
+
+.mosque-pin > span {
+  transform: rotate(-45deg);
+  font-size: 15px;
+  line-height: 1;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-rise {
+  animation: rise 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}

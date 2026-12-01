@@ -1,0 +1,47 @@
+import { createBrowserRouter } from 'react-router-dom';
+import { AppLayout } from '@/components/layout/AppLayout';
+
+/**
+ * Sayfalar lazy yüklenir: Leaflet gibi ağır bağımlılıklar yalnızca
+ * harita/detay ekranları açıldığında indirilir.
+ */
+export const router = createBrowserRouter([
+  {
+    path: '/',
+    element: <AppLayout />,
+    children: [
+      { index: true, lazy: async () => ({ Component: (await import('@/pages/HomePage')).HomePage }) },
+      { path: 'map', lazy: async () => ({ Component: (await import('@/pages/MapPage')).MapPage }) },
+      {
+        path: 'mosques',
+        lazy: async () => ({ Component: (await import('@/pages/MosquesListPage')).MosquesListPage }),
+      },
+      {
+        path: 'mosques/new',
+        lazy: async () => ({ Component: (await import('@/pages/AddMosquePage')).AddMosquePage }),
+      },
+      {
+        path: 'mosques/:slug',
+        lazy: async () => ({ Component: (await import('@/pages/MosqueDetailPage')).MosqueDetailPage }),
+      },
+      {
+        path: 'leaderboard',
+        lazy: async () => ({ Component: (await import('@/pages/LeaderboardPage')).LeaderboardPage }),
+      },
+      { path: 'login', lazy: async () => ({ Component: (await import('@/pages/LoginPage')).LoginPage }) },
+      {
+        path: 'register',
+        lazy: async () => ({ Component: (await import('@/pages/RegisterPage')).RegisterPage }),
+      },
+      {
+        path: 'profile',
+        lazy: async () => ({ Component: (await import('@/pages/ProfilePage')).ProfilePage }),
+      },
+      { path: 'about', lazy: async () => ({ Component: (await import('@/pages/AboutPage')).AboutPage }) },
+      {
+        path: '*',
+        lazy: async () => ({ Component: (await import('@/pages/NotFoundPage')).NotFoundPage }),
+      },
+    ],
+  },
+]);
