@@ -242,8 +242,8 @@ export function HomePage() {
               </p>
             </div>
             <div className="flex flex-col gap-3">
-              <ButtonLink to="/mosques/new" variant="primary" size="lg" block>
-                Mescid Ekle
+              <ButtonLink to="/review" variant="primary" size="lg" block>
+                Değerlendir
               </ButtonLink>
               <Link
                 to="/about"

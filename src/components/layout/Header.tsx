@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { LogOut, Menu, Plus, UserRound, X } from 'lucide-react';
+import { LogOut, Menu, PenLine, UserRound, X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { Avatar } from '@/components/ui/Avatar';
 import { buttonStyles } from '@/components/ui/Button';
@@ -60,9 +60,9 @@ export function Header() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <Link to="/mosques/new" className={buttonStyles('outline', 'sm', 'hidden sm:inline-flex')}>
-            <Plus className="h-4 w-4" />
-            Mescid Ekle
+          <Link to="/review" className={buttonStyles('outline', 'sm', 'hidden sm:inline-flex')}>
+            <PenLine className="h-4 w-4" />
+            Değerlendir
           </Link>
 
           {isAuthenticated && user ? (
@@ -126,11 +126,19 @@ export function Header() {
               </NavLink>
             ))}
             <Link
+              to="/review"
+              onClick={() => setMenuOpen(false)}
+              className="mt-1 inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-brand-700"
+            >
+              <PenLine className="h-4 w-4" />
+              Değerlendir
+            </Link>
+            <Link
               to="/mosques/new"
               onClick={() => setMenuOpen(false)}
-              className="mt-1 rounded-xl px-3 py-2.5 text-sm font-semibold text-brand-700"
+              className="rounded-xl px-3 py-2 text-xs font-semibold text-navy-400"
             >
-              + Mescid Ekle
+              + Yeni mescid ekle
             </Link>
           </div>
         </div>

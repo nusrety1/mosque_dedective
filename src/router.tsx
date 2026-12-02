@@ -17,6 +17,10 @@ export const router = createBrowserRouter([
         lazy: async () => ({ Component: (await import('@/pages/MosquesListPage')).MosquesListPage }),
       },
       {
+        path: 'review',
+        lazy: async () => ({ Component: (await import('@/pages/ReviewPage')).ReviewPage }),
+      },
+      {
         path: 'mosques/new',
         lazy: async () => ({ Component: (await import('@/pages/AddMosquePage')).AddMosquePage }),
       },

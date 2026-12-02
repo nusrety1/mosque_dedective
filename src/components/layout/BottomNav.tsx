@@ -1,11 +1,11 @@
 import { NavLink } from 'react-router-dom';
-import { Home, Map, Plus, TrendingDown, UserRound } from 'lucide-react';
+import { Home, Map, PenLine, TrendingDown, UserRound } from 'lucide-react';
 import { cn } from '@/lib/format';
 
 const ITEMS = [
   { to: '/', label: 'Ana Sayfa', icon: Home, end: true, primary: false },
   { to: '/map', label: 'Harita', icon: Map, end: false, primary: false },
-  { to: '/mosques/new', label: 'Ekle', icon: Plus, end: false, primary: true },
+  { to: '/review', label: 'Değerlendir', icon: PenLine, end: false, primary: true },
   { to: '/leaderboard', label: 'Sıralama', icon: TrendingDown, end: false, primary: false },
   { to: '/profile', label: 'Profil', icon: UserRound, end: false, primary: false },
 ] as const;
