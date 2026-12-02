@@ -9,4 +9,9 @@ export const queryKeys = {
   leaderboards: ['leaderboards'] as const,
   reviewableMosques: ['reviewable-mosques'] as const,
   prayerTimes: (scope: string, location: string) => ['prayer-times', scope, location] as const,
+  adminStats: ['admin', 'stats'] as const,
+  adminUsers: ['admin', 'users'] as const,
+  adminMosques: (query: string) => ['admin', 'mosques', query] as const,
+  adminReviews: (status: string) => ['admin', 'reviews', status] as const,
+  adminSuggestions: (status: string) => ['admin', 'suggestions', status] as const,
 };

@@ -6,10 +6,13 @@ import { isSupabaseConfigured, requireSupabase } from '@/lib/supabase';
 import type {
   Mosque,
   MosqueAmenity,
+  MosqueStatus,
   PlaceType,
   Review,
   ReviewRatings,
   Suggestion,
+  SuggestionStatus,
+  UserRole,
   VenueType,
 } from '@/types';
 
@@ -76,6 +79,58 @@ export interface NewMosqueDraft {
   amenities: MosqueAmenity[];
   lat: number;
   lng: number;
+}
+
+/* ------------------------------------------------------------------ */
+/* Yönetim (admin) tipleri                                             */
+/* ------------------------------------------------------------------ */
+
+export interface AdminStats {
+  users: number;
+  mosques: number;
+  verifiedMosques: number;
+  reviews: number;
+  pendingReviews: number;
+  suggestions: number;
+  openSuggestions: number;
+}
+
+export interface AdminUser {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  city: string;
+  points: number;
+  reviewCount: number;
+  suggestionCount: number;
+  joinedAt: string;
+}
+
+export interface AdminMosqueDraft {
+  name: string;
+  placeType: PlaceType;
+  venueType: VenueType;
+  status: MosqueStatus;
+  city: string;
+  district: string;
+  street: string;
+  description: string;
+  directions: string;
+  amenities: MosqueAmenity[];
+  photos: string[];
+  capacity: number;
+  verified: boolean;
+  lat: number;
+  lng: number;
+}
+
+export interface AdminReview extends Review {
+  mosqueName: string;
+}
+
+export interface AdminSuggestion extends Suggestion {
+  mosqueName: string;
 }
 
 /* ------------------------------------------------------------------ */
@@ -224,6 +279,67 @@ async function mockSubmitMosque(draft: NewMosqueDraft): Promise<{ id: string; na
   return { id: `local-${Date.now()}`, name: draft.name };
 }
 
+/* --- Yönetim (mock/demo) --- */
+
+async function mockFetchAdminStats(): Promise<AdminStats> {
+  await delay();
+  return {
+    users: 1,
+    mosques: MOSQUES.length,
+    verifiedMosques: MOSQUES.filter((mosque) => mosque.verified).length,
+    reviews: 0,
+    pendingReviews: 0,
+    suggestions: SUGGESTIONS.length,
+    openSuggestions: SUGGESTIONS.filter((suggestion) => suggestion.status === 'open').length,
+  };
+}
+
+async function mockFetchAdminUsers(): Promise<AdminUser[]> {
+  await delay();
+  return [
+    {
+      id: CURRENT_USER.id,
+      name: CURRENT_USER.name,
+      email: CURRENT_USER.email,
+      role: CURRENT_USER.role,
+      city: CURRENT_USER.city,
+      points: CURRENT_USER.points,
+      reviewCount: CURRENT_USER.reviewCount,
+      suggestionCount: CURRENT_USER.suggestionCount,
+      joinedAt: CURRENT_USER.joinedAt,
+    },
+  ];
+}
+
+async function mockFetchAdminMosques(query = ''): Promise<Mosque[]> {
+  await delay();
+  const normalized = query.trim().toLocaleLowerCase('tr-TR');
+  if (!normalized) return [...MOSQUES];
+  return MOSQUES.filter((mosque) =>
+    `${mosque.name} ${mosque.address.district} ${mosque.address.city}`
+      .toLocaleLowerCase('tr-TR')
+      .includes(normalized),
+  );
+}
+
+async function mockFetchAdminReviews(_status = ''): Promise<AdminReview[]> {
+  await delay();
+  return [];
+}
+
+async function mockFetchAdminSuggestions(status = ''): Promise<AdminSuggestion[]> {
+  await delay();
+  return SUGGESTIONS.filter((suggestion) => !status || suggestion.status === status).map((suggestion) => ({
+    ...suggestion,
+    mosqueName: findMosqueById(suggestion.mosqueId)?.name ?? '',
+  }));
+}
+
+/** Demo modunda yönetim işlemleri kalıcı değildir; yalnızca arayüz akışını çalıştırır. */
+async function mockAdminMutation(): Promise<void> {
+  await delay(350);
+}
+
 /* ------------------------------------------------------------------ */
 /* Supabase uygulaması                                                 */
 /* ------------------------------------------------------------------ */
@@ -352,6 +468,94 @@ async function sbSubmitMosque(draft: NewMosqueDraft): Promise<{ id: string; name
   return unwrap<{ id: string; name: string }>(data, error);
 }
 
+/* --- Yönetim (Supabase) --- */
+
+async function sbFetchAdminStats(): Promise<AdminStats> {
+  const { data, error } = await requireSupabase().rpc('admin_get_stats');
+  return unwrap<AdminStats>(data, error);
+}
+
+async function sbFetchAdminUsers(): Promise<AdminUser[]> {
+  const { data, error } = await requireSupabase().rpc('admin_list_users');
+  return unwrap<AdminUser[]>(data, error);
+}
+
+async function sbFetchAdminMosques(query = ''): Promise<Mosque[]> {
+  const { data, error } = await requireSupabase().rpc('admin_list_mosques', {
+    p_query: query.trim() || null,
+  });
+  return unwrap<Mosque[]>(data, error);
+}
+
+async function sbFetchAdminReviews(status = ''): Promise<AdminReview[]> {
+  const { data, error } = await requireSupabase().rpc('admin_list_reviews', {
+    p_status: status || null,
+  });
+  return unwrap<AdminReview[]>(data, error);
+}
+
+async function sbFetchAdminSuggestions(status = ''): Promise<AdminSuggestion[]> {
+  const { data, error } = await requireSupabase().rpc('admin_list_suggestions', {
+    p_status: status || null,
+  });
+  return unwrap<AdminSuggestion[]>(data, error);
+}
+
+async function sbUpdateAdminMosque(id: string, draft: AdminMosqueDraft): Promise<Mosque> {
+  const { data, error } = await requireSupabase().rpc('admin_update_mosque', {
+    p_id: id,
+    p_patch: draft,
+  });
+  return unwrap<Mosque>(data, error);
+}
+
+async function sbSetMosqueVerified(id: string, verified: boolean): Promise<void> {
+  const { error } = await requireSupabase().rpc('admin_set_mosque_verified', {
+    p_id: id,
+    p_verified: verified,
+  });
+  if (error) throw new Error(error.message);
+}
+
+async function sbDeleteAdminMosque(id: string): Promise<void> {
+  const { error } = await requireSupabase().rpc('admin_delete_mosque', { p_id: id });
+  if (error) throw new Error(error.message);
+}
+
+async function sbSetReviewStatus(id: string, status: Review['status']): Promise<void> {
+  const { error } = await requireSupabase().rpc('admin_set_review_status', {
+    p_id: id,
+    p_status: status,
+  });
+  if (error) throw new Error(error.message);
+}
+
+async function sbDeleteAdminReview(id: string): Promise<void> {
+  const { error } = await requireSupabase().rpc('admin_delete_review', { p_id: id });
+  if (error) throw new Error(error.message);
+}
+
+async function sbSetSuggestionStatus(id: string, status: SuggestionStatus): Promise<void> {
+  const { error } = await requireSupabase().rpc('admin_set_suggestion_status', {
+    p_id: id,
+    p_status: status,
+  });
+  if (error) throw new Error(error.message);
+}
+
+async function sbDeleteAdminSuggestion(id: string): Promise<void> {
+  const { error } = await requireSupabase().rpc('admin_delete_suggestion', { p_id: id });
+  if (error) throw new Error(error.message);
+}
+
+async function sbSetUserRole(id: string, role: UserRole): Promise<void> {
+  const { error } = await requireSupabase().rpc('admin_set_user_role', {
+    p_id: id,
+    p_role: role,
+  });
+  if (error) throw new Error(error.message);
+}
+
 /* ------------------------------------------------------------------ */
 /* Genel API - Supabase varsa ona, yoksa mock'a yönlendirir            */
 /* ------------------------------------------------------------------ */
@@ -406,6 +610,63 @@ export async function submitSuggestion(draft: SuggestionDraft): Promise<Suggesti
 
 export async function submitMosque(draft: NewMosqueDraft): Promise<{ id: string; name: string }> {
   return isSupabaseConfigured ? sbSubmitMosque(draft) : mockSubmitMosque(draft);
+}
+
+/* ------------------------------------------------------------------ */
+/* Yönetim (admin) genel API                                           */
+/* ------------------------------------------------------------------ */
+
+export async function fetchAdminStats(): Promise<AdminStats> {
+  return isSupabaseConfigured ? sbFetchAdminStats() : mockFetchAdminStats();
+}
+
+export async function fetchAdminUsers(): Promise<AdminUser[]> {
+  return isSupabaseConfigured ? sbFetchAdminUsers() : mockFetchAdminUsers();
+}
+
+export async function fetchAdminMosques(query = ''): Promise<Mosque[]> {
+  return isSupabaseConfigured ? sbFetchAdminMosques(query) : mockFetchAdminMosques(query);
+}
+
+export async function fetchAdminReviews(status = ''): Promise<AdminReview[]> {
+  return isSupabaseConfigured ? sbFetchAdminReviews(status) : mockFetchAdminReviews(status);
+}
+
+export async function fetchAdminSuggestions(status = ''): Promise<AdminSuggestion[]> {
+  return isSupabaseConfigured ? sbFetchAdminSuggestions(status) : mockFetchAdminSuggestions(status);
+}
+
+export async function updateAdminMosque(id: string, draft: AdminMosqueDraft): Promise<void> {
+  if (isSupabaseConfigured) return sbUpdateAdminMosque(id, draft).then(() => undefined);
+  await mockAdminMutation();
+}
+
+export async function setMosqueVerified(id: string, verified: boolean): Promise<void> {
+  return isSupabaseConfigured ? sbSetMosqueVerified(id, verified) : mockAdminMutation();
+}
+
+export async function deleteAdminMosque(id: string): Promise<void> {
+  return isSupabaseConfigured ? sbDeleteAdminMosque(id) : mockAdminMutation();
+}
+
+export async function setReviewStatus(id: string, status: Review['status']): Promise<void> {
+  return isSupabaseConfigured ? sbSetReviewStatus(id, status) : mockAdminMutation();
+}
+
+export async function deleteAdminReview(id: string): Promise<void> {
+  return isSupabaseConfigured ? sbDeleteAdminReview(id) : mockAdminMutation();
+}
+
+export async function setSuggestionStatus(id: string, status: SuggestionStatus): Promise<void> {
+  return isSupabaseConfigured ? sbSetSuggestionStatus(id, status) : mockAdminMutation();
+}
+
+export async function deleteAdminSuggestion(id: string): Promise<void> {
+  return isSupabaseConfigured ? sbDeleteAdminSuggestion(id) : mockAdminMutation();
+}
+
+export async function setUserRole(id: string, role: UserRole): Promise<void> {
+  return isSupabaseConfigured ? sbSetUserRole(id, role) : mockAdminMutation();
 }
 
 export { findMosqueById };

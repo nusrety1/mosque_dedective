@@ -22,7 +22,8 @@ interface AuthContextValue {
   user: User | null;
   isAuthenticated: boolean;
   isGuest: boolean;
-  login: (email: string, password?: string) => Promise<void>;
+  isAdmin: boolean;
+  login: (email: string, password?: string) => Promise<User>;
   register: (payload: RegisterPayload) => Promise<RegisterResult>;
   continueAsGuest: () => void;
   logout: () => Promise<void>;
@@ -123,26 +124,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const login = useCallback(async (email: string, password?: string) => {
+  const login = useCallback(async (email: string, password?: string): Promise<User> => {
     if (isSupabaseConfigured && supabase) {
       const { data, error } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password: password ?? '',
       });
       if (error) throw new Error(error.message);
-      if (data.user) {
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', data.user.id)
-          .maybeSingle();
-        setUser(profile ? profileToUser(profile as ProfileRow, data.user) : metaToUser(data.user));
-      }
-      return;
+      if (!data.user) throw new Error('Giriş yapılamadı.');
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', data.user.id)
+        .maybeSingle();
+      const nextUser = profile ? profileToUser(profile as ProfileRow, data.user) : metaToUser(data.user);
+      setUser(nextUser);
+      return nextUser;
     }
 
     await new Promise((resolve) => setTimeout(resolve, 600));
-    setUser({ ...CURRENT_USER, email: email.trim() || CURRENT_USER.email });
+    // Demo modu: 'admin' ile başlayan e-posta adresleri yönetici olarak giriş yapar.
+    const nextUser: User = {
+      ...CURRENT_USER,
+      email: email.trim() || CURRENT_USER.email,
+      role: email.trim().toLocaleLowerCase('tr-TR').startsWith('admin') ? 'admin' : CURRENT_USER.role,
+    };
+    setUser(nextUser);
+    return nextUser;
   }, []);
 
   const register = useCallback(async (payload: RegisterPayload): Promise<RegisterResult> => {
@@ -205,6 +213,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       isAuthenticated: Boolean(user),
       isGuest: !user,
+      isAdmin: user?.role === 'admin',
       login,
       register,
       continueAsGuest,

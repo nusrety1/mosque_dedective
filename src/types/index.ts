@@ -118,7 +118,7 @@ export interface Suggestion {
   createdAt: string;
 }
 
-export type UserRole = 'guest' | 'member' | 'contributor' | 'moderator';
+export type UserRole = 'guest' | 'member' | 'contributor' | 'moderator' | 'admin';
 
 export interface User {
   id: string;

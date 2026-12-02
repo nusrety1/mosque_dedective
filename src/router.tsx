@@ -1,5 +1,6 @@
 import { createBrowserRouter } from 'react-router-dom';
 import { AppLayout } from '@/components/layout/AppLayout';
+import { AdminLayout } from '@/components/admin/AdminLayout';
 
 /**
  * Sayfalar lazy yüklenir: Leaflet gibi ağır bağımlılıklar yalnızca
@@ -45,6 +46,36 @@ export const router = createBrowserRouter([
       {
         path: '*',
         lazy: async () => ({ Component: (await import('@/pages/NotFoundPage')).NotFoundPage }),
+      },
+    ],
+  },
+  {
+    path: 'admin/login',
+    lazy: async () => ({ Component: (await import('@/pages/admin/AdminLoginPage')).AdminLoginPage }),
+  },
+  {
+    path: 'admin',
+    element: <AdminLayout />,
+    children: [
+      {
+        index: true,
+        lazy: async () => ({
+          Component: (await import('@/pages/admin/AdminDashboardPage')).AdminDashboardPage,
+        }),
+      },
+      {
+        path: 'mosques',
+        lazy: async () => ({ Component: (await import('@/pages/admin/AdminMosquesPage')).AdminMosquesPage }),
+      },
+      {
+        path: 'users',
+        lazy: async () => ({ Component: (await import('@/pages/admin/AdminUsersPage')).AdminUsersPage }),
+      },
+      {
+        path: 'moderation',
+        lazy: async () => ({
+          Component: (await import('@/pages/admin/AdminModerationPage')).AdminModerationPage,
+        }),
       },
     ],
   },

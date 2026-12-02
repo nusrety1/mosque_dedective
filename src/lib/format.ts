@@ -69,6 +69,7 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   member: 'Üye',
   contributor: 'Katkıcı',
   moderator: 'Moderatör',
+  admin: 'Yönetici',
 };
 
 export function formatNumber(value: number): string {

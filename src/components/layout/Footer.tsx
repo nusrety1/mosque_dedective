@@ -1,7 +1,10 @@
 import { Link } from 'react-router-dom';
+import { Lock } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
 import { Logo } from '@/components/layout/Header';
 
 export function Footer() {
+  const { isAdmin } = useAuth();
   return (
     <footer className="mt-16 border-t border-navy-100 bg-white">
       <div className="container-app grid gap-8 py-10 sm:grid-cols-2 lg:grid-cols-4">
@@ -57,9 +60,18 @@ export function Footer() {
       </div>
 
       <div className="border-t border-navy-100 py-4">
-        <p className="container-app text-center text-xs text-navy-400">
-          © {new Date().getFullYear()} Mescid Dedektifi · Topluluk katkısıyla geliştiriliyor
-        </p>
+        <div className="container-app flex flex-col items-center justify-between gap-2 sm:flex-row">
+          <p className="text-center text-xs text-navy-400">
+            © {new Date().getFullYear()} Mescid Dedektifi · Topluluk katkısıyla geliştiriliyor
+          </p>
+          <Link
+            to={isAdmin ? '/admin' : '/admin/login'}
+            className="focus-ring inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-medium text-navy-300 transition-colors hover:text-navy-600"
+          >
+            <Lock className="h-3.5 w-3.5" />
+            {isAdmin ? 'Yönetim Paneli' : 'Yönetici Girişi'}
+          </Link>
+        </div>
       </div>
     </footer>
   );
