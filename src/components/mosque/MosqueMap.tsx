@@ -1,6 +1,7 @@
 import L from 'leaflet';
-import { useEffect, useMemo } from 'react';
-import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
+import { useEffect, useMemo, useRef } from 'react';
+import { LocateFixed } from 'lucide-react';
+import { MapContainer, Marker, Popup, TileLayer, useMap, CircleMarker } from 'react-leaflet';
 import { Link } from 'react-router-dom';
 import { cn, formatRating, scoreTone, TONE_BG } from '@/lib/format';
 import type { MosqueCardData } from '@/components/mosque/MosqueCard';
@@ -48,9 +49,54 @@ function FocusOnActive({
   return null;
 }
 
+/**
+ * Konum izni verilip gerçek konum çözüldüğünde haritayı kullanıcının
+ * konumuna taşır. MapContainer'ın `center` değeri yalnızca ilk render'da
+ * uygulandığı için bu geçiş ayrı bir bileşende ele alınır.
+ */
+function RecenterOnUser({ location }: { location: { lat: number; lng: number } | null }) {
+  const map = useMap();
+  const lat = location?.lat;
+  const lng = location?.lng;
+  useEffect(() => {
+    if (lat == null || lng == null) return;
+    map.flyTo([lat, lng], 15, { duration: 0.8 });
+  }, [lat, lng, map]);
+  return null;
+}
+
+/** Haritayı kullanıcının konumuna ölçekleyen buton. */
+function LocateButton({ center }: { center: { lat: number; lng: number } }) {
+  const map = useMap();
+  const ref = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    // Butona yapılan tıklama/kaydırmanın haritaya yayılmasını engelle.
+    L.DomEvent.disableClickPropagation(el);
+    L.DomEvent.disableScrollPropagation(el);
+  }, []);
+
+  return (
+    <button
+      ref={ref}
+      type="button"
+      onClick={() => map.flyTo([center.lat, center.lng], 15, { duration: 0.8 })}
+      aria-label="Konumuma git"
+      title="Konumuma git"
+      className="focus-ring absolute right-3 top-3 z-[500] grid h-10 w-10 place-items-center rounded-xl border border-navy-100 bg-white text-navy-700 shadow-soft transition-colors hover:bg-navy-50"
+    >
+      <LocateFixed className="h-5 w-5" />
+    </button>
+  );
+}
+
 interface MosqueMapProps {
   mosques: MosqueCardData[];
   center: { lat: number; lng: number };
+  /** Kullanıcının gerçek konumu. Yalnızca konum izni verildiğinde dolu olur. */
+  userLocation?: { lat: number; lng: number } | null;
   zoom?: number;
   activeId?: string | null;
   onMarkerClick?: (id: string) => void;
@@ -61,6 +107,7 @@ interface MosqueMapProps {
 export function MosqueMap({
   mosques,
   center,
+  userLocation = null,
   zoom = 12,
   activeId,
   onMarkerClick,
@@ -79,8 +126,20 @@ export function MosqueMap({
         style={{ minHeight: '100%' }}
       >
         <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} />
-        {fitBounds ? <BoundsFitter points={points} /> : null}
+        {/* Kullanıcı konumu çözüldüyse ona odaklan; aksi halde tüm mescidlere sığdır. */}
+        {fitBounds && !userLocation && !activeId ? <BoundsFitter points={points} /> : null}
+        <RecenterOnUser location={userLocation} />
         <FocusOnActive mosques={mosques} activeId={activeId} />
+        <LocateButton center={userLocation ?? center} />
+        {userLocation ? (
+          <CircleMarker
+            center={[userLocation.lat, userLocation.lng]}
+            radius={8}
+            pathOptions={{ color: '#1d4ed8', fillColor: '#3b82f6', fillOpacity: 0.45, weight: 2 }}
+          >
+            <Popup>Mevcut konumunuz</Popup>
+          </CircleMarker>
+        ) : null}
         {mosques.map((mosque) => (
           <Marker
             key={mosque.id}

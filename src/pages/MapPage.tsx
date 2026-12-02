@@ -16,7 +16,8 @@ import { formatDistance } from '@/lib/format';
 export function MapPage() {
   const [filters, setFilters] = useState<Filters>({ sort: 'distance_asc' });
   const [activeId, setActiveId] = useState<string | null>(null);
-  const { coords } = useGeolocation();
+  const { coords, status } = useGeolocation();
+  const userLocation = status === 'granted' ? coords : null;
 
   const { data, isLoading } = useQuery({
     queryKey: queryKeys.mosques(filters as Record<string, unknown>),
@@ -45,7 +46,7 @@ export function MapPage() {
 
       <div className="grid gap-5 lg:grid-cols-[380px_1fr]">
         {/* Sol panel */}
-        <div className="space-y-4">
+        <div className="order-2 space-y-4 lg:order-1">
           <MosqueFilters value={filters} onChange={setFilters} />
 
           {active ? (
@@ -99,10 +100,11 @@ export function MapPage() {
         </div>
 
         {/* Harita */}
-        <div className="lg:sticky lg:top-20 lg:h-[calc(100vh-6rem)]">
+        <div className="order-1 lg:order-2 lg:sticky lg:top-20 lg:h-[calc(100vh-6rem)]">
           <MosqueMap
             mosques={data ?? []}
             center={coords}
+            userLocation={userLocation}
             zoom={11}
             activeId={activeId}
             onMarkerClick={setActiveId}
