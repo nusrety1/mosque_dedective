@@ -7,7 +7,6 @@ import { Field, Textarea } from '@/components/ui/Field';
 import { StarInput } from '@/components/ui/RatingStars';
 import { useAuth } from '@/context/AuthContext';
 import { submitReview, type ReviewDraft } from '@/lib/api';
-import { isSupabaseConfigured } from '@/lib/supabase';
 import {
   isAcceptedPhotoType,
   MAX_PHOTO_BYTES,
@@ -117,7 +116,7 @@ export function ReviewFormModal({
       setError('Yorumunuz en az 12 karakter olmalı; gözleminiz daha değerli kılıyor.');
       return;
     }
-    if (photos.length > 0 && isSupabaseConfigured && !user) {
+    if (photos.length > 0 && !user) {
       setError('Fotoğraf yüklemek için oturum açmalısınız.');
       return;
     }

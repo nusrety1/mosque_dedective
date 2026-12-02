@@ -1,4 +1,4 @@
-import { isSupabaseConfigured, requireSupabase } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase';
 
 /** Yorum fotoğraflarının tutulduğu Supabase Storage kovası. */
 export const REVIEW_PHOTO_BUCKET = 'review-photos';
@@ -18,60 +18,39 @@ export function isAcceptedPhotoType(file: File): boolean {
   return /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name);
 }
 
-function readAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(new Error('Fotoğraf okunamadı.'));
-    reader.readAsDataURL(file);
-  });
-}
-
 /**
  * Yorum fotoğrafını Supabase Storage'a yükler ve herkese açık URL'ini döndürür.
- * Supabase yapılandırılmadığında (demo modu) dosyayı data URL olarak döndürür,
- * böylece yükleme olmadan da önizleme çalışır.
  */
 export async function uploadReviewPhoto(file: File, userId: string): Promise<string> {
-  if (!isSupabaseConfigured) {
-    return readAsDataUrl(file);
-  }
-
-  const sb = requireSupabase();
   const extension = (file.name.split('.').pop() || 'jpg').toLowerCase();
   const path = `${userId}/${crypto.randomUUID()}.${extension}`;
 
-  const { error } = await sb.storage.from(REVIEW_PHOTO_BUCKET).upload(path, file, {
+  const { error } = await supabase.storage.from(REVIEW_PHOTO_BUCKET).upload(path, file, {
     cacheControl: '3600',
     upsert: false,
     contentType: file.type || undefined,
   });
   if (error) throw new Error(error.message);
 
-  const { data } = sb.storage.from(REVIEW_PHOTO_BUCKET).getPublicUrl(path);
+  const { data } = supabase.storage.from(REVIEW_PHOTO_BUCKET).getPublicUrl(path);
   return data.publicUrl;
 }
 
 /**
  * Mescid fotoğrafını Supabase Storage'a yükler ve herkese açık URL'ini döndürür.
- * Yalnızca yönetici yükleyebilir (RLS). Demo modunda dosyayı data URL olarak döndürür.
+ * Yalnızca yönetici yükleyebilir (RLS).
  */
 export async function uploadMosquePhoto(file: File): Promise<string> {
-  if (!isSupabaseConfigured) {
-    return readAsDataUrl(file);
-  }
-
-  const sb = requireSupabase();
   const extension = (file.name.split('.').pop() || 'jpg').toLowerCase();
   const path = `mosques/${crypto.randomUUID()}.${extension}`;
 
-  const { error } = await sb.storage.from(MOSQUE_PHOTO_BUCKET).upload(path, file, {
+  const { error } = await supabase.storage.from(MOSQUE_PHOTO_BUCKET).upload(path, file, {
     cacheControl: '3600',
     upsert: false,
     contentType: file.type || undefined,
   });
   if (error) throw new Error(error.message);
 
-  const { data } = sb.storage.from(MOSQUE_PHOTO_BUCKET).getPublicUrl(path);
+  const { data } = supabase.storage.from(MOSQUE_PHOTO_BUCKET).getPublicUrl(path);
   return data.publicUrl;
 }

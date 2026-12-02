@@ -5,7 +5,6 @@ import L from 'leaflet';
 import { MapContainer, Marker, TileLayer, useMapEvents } from 'react-leaflet';
 import { CheckCircle2, Info, MapPin, Plus } from 'lucide-react';
 import { submitMosque } from '@/lib/api';
-import { isSupabaseConfigured } from '@/lib/supabase';
 import { useGeolocation } from '@/hooks/useGeolocation';
 import { AuthGate } from '@/components/auth/AuthGate';
 import { Button, ButtonLink } from '@/components/ui/Button';
@@ -127,10 +126,8 @@ export function AddMosquePage() {
           </span>
           <h1 className="mt-4 font-display text-2xl font-extrabold text-navy-950">Talebin alındı</h1>
           <p className="mt-2 text-sm leading-relaxed text-navy-500">
-            <strong className="text-navy-800">{submitted}</strong> kaydı incelemeye alındı.
-            {isSupabaseConfigured
-              ? ' Doğrulandığında haritada yayınlanacak.'
-              : ' (Demo sürümünde kalıcı kayıt yapılmaz.)'}
+            <strong className="text-navy-800">{submitted}</strong> kaydı incelemeye alındı. Doğrulandığında
+            haritada yayınlanacak.
           </p>
           <div className="mt-6 flex flex-col gap-2">
             <Button block onClick={() => navigate('/mosques')}>

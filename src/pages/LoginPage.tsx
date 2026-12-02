@@ -1,8 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowRight, Info, Mail, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Mail, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { isSupabaseConfigured } from '@/lib/supabase';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { Field, Input } from '@/components/ui/Field';
 import { Logo } from '@/components/layout/Header';
@@ -13,8 +12,8 @@ export function LoginPage() {
   const redirect = searchParams.get('redirect') ?? '/';
   const { login } = useAuth();
 
-  const [email, setEmail] = useState(isSupabaseConfigured ? '' : 'yusuf.kaya@example.com');
-  const [password, setPassword] = useState(isSupabaseConfigured ? '' : 'demo1234');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -50,16 +49,6 @@ export function LoginPage() {
         <p className="mt-2 text-sm leading-relaxed text-navy-500">
           Yorum yazmak ve öneri göndermek için giriş yap. Kayıt olmadan da her şeyi görüntüleyebilirsin.
         </p>
-
-        {!isSupabaseConfigured ? (
-          <div className="mt-6 flex items-start gap-2 rounded-2xl border border-sky-100 bg-sky-50 px-4 py-3 text-sm text-sky-800">
-            <Info className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>
-              Bu bir demo sürümüdür. Kimlik doğrulama backend'i hazır olana kadar girişler cihaz üzerinde
-              saklanır; önceden doldurulmuş bilgilerle deneyebilirsin.
-            </span>
-          </div>
-        ) : null}
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <Field label="E-posta">
@@ -127,12 +116,6 @@ export function LoginPage() {
               Sadece katkı yaparken oturum gerekir; keşfetmek her zaman ücretsiz.
             </li>
           </ul>
-          {!isSupabaseConfigured ? (
-            <div className="rounded-2xl bg-navy-50 p-4 text-sm text-navy-600">
-              <p className="font-semibold text-navy-800">Demo giriş bilgileri</p>
-              <p className="mt-1 font-mono text-xs">yusuf.kaya@example.com / demo1234</p>
-            </div>
-          ) : null}
           <ButtonLink to="/register" variant="outline" block>
             Yeni kayıt akışını gör
           </ButtonLink>

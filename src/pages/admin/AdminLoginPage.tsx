@@ -2,7 +2,6 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { isSupabaseConfigured } from '@/lib/supabase';
 import { Button } from '@/components/ui/Button';
 import { Field, Input } from '@/components/ui/Field';
 
@@ -65,13 +64,6 @@ export function AdminLoginPage() {
           <p className="mt-1.5 text-sm leading-relaxed text-navy-300">
             Bu alan yalnızca yönetici yetkisine sahip hesaplar içindir.
           </p>
-
-          {!isSupabaseConfigured ? (
-            <p className="mt-4 rounded-2xl bg-navy-800 px-4 py-3 text-xs leading-relaxed text-navy-200">
-              Demo modu etkin: <span className="font-semibold text-white">admin</span> ile başlayan bir
-              e-posta ve en az 6 karakterli bir şifre ile giriş yapabilirsiniz.
-            </p>
-          ) : null}
 
           <form onSubmit={handleSubmit} className="mt-5 space-y-4">
             <Field label="E-posta" className="[&_span]:text-navy-200">

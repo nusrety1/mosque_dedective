@@ -1,10 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
-import { CURRENT_USER } from '@/data/users';
-import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase';
 import type { User, UserRole } from '@/types';
-
-const STORAGE_KEY = 'md.session.v1';
 
 export interface RegisterPayload {
   name: string;
@@ -43,16 +40,6 @@ interface ProfileRow {
   joined_at: string | null;
 }
 
-function readSession(): User | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as User) : null;
-  } catch {
-    return null;
-  }
-}
-
 function profileToUser(row: ProfileRow, authUser: SupabaseUser): User {
   return {
     id: row.id,
@@ -83,37 +70,25 @@ function metaToUser(authUser: SupabaseUser): User {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(() => (isSupabaseConfigured ? null : readSession()));
+  const [user, setUser] = useState<User | null>(null);
 
-  // Demo modu: oturumu cihazda sakla.
+  // Oturumu ve profili takip et.
   useEffect(() => {
-    if (isSupabaseConfigured) return;
-    if (user) {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
-    } else {
-      window.localStorage.removeItem(STORAGE_KEY);
-    }
-  }, [user]);
-
-  // Supabase modu: oturumu ve profili takip et.
-  useEffect(() => {
-    if (!isSupabaseConfigured || !supabase) return;
-    const client = supabase;
     let active = true;
 
     const apply = async (authUser: SupabaseUser) => {
-      const { data } = await client.from('profiles').select('*').eq('id', authUser.id).maybeSingle();
+      const { data } = await supabase.from('profiles').select('*').eq('id', authUser.id).maybeSingle();
       if (!active) return;
       setUser(data ? profileToUser(data as ProfileRow, authUser) : metaToUser(authUser));
     };
 
-    client.auth.getSession().then(({ data }) => {
+    supabase.auth.getSession().then(({ data }) => {
       if (!active) return;
       if (data.session) void apply(data.session.user);
       else setUser(null);
     });
 
-    const { data: sub } = client.auth.onAuthStateChange((_event, session) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session) void apply(session.user);
       else setUser(null);
     });
@@ -125,86 +100,56 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = useCallback(async (email: string, password?: string): Promise<User> => {
-    if (isSupabaseConfigured && supabase) {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password: password ?? '',
-      });
-      if (error) throw new Error(error.message);
-      if (!data.user) throw new Error('Giriş yapılamadı.');
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', data.user.id)
-        .maybeSingle();
-      const nextUser = profile ? profileToUser(profile as ProfileRow, data.user) : metaToUser(data.user);
-      setUser(nextUser);
-      return nextUser;
-    }
-
-    await new Promise((resolve) => setTimeout(resolve, 600));
-    // Demo modu: 'admin' ile başlayan e-posta adresleri yönetici olarak giriş yapar.
-    const nextUser: User = {
-      ...CURRENT_USER,
-      email: email.trim() || CURRENT_USER.email,
-      role: email.trim().toLocaleLowerCase('tr-TR').startsWith('admin') ? 'admin' : CURRENT_USER.role,
-    };
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password: password ?? '',
+    });
+    if (error) throw new Error(error.message);
+    if (!data.user) throw new Error('Giriş yapılamadı.');
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', data.user.id)
+      .maybeSingle();
+    const nextUser = profile ? profileToUser(profile as ProfileRow, data.user) : metaToUser(data.user);
     setUser(nextUser);
     return nextUser;
   }, []);
 
   const register = useCallback(async (payload: RegisterPayload): Promise<RegisterResult> => {
-    if (isSupabaseConfigured && supabase) {
-      const { data, error } = await supabase.auth.signUp({
-        email: payload.email.trim(),
-        password: payload.password,
-        options: {
-          data: {
-            name: payload.name.trim(),
-            city: payload.city,
-            interests: payload.interests,
-            notify_by_email: payload.notifyByEmail,
-          },
+    const { data, error } = await supabase.auth.signUp({
+      email: payload.email.trim(),
+      password: payload.password,
+      options: {
+        data: {
+          name: payload.name.trim(),
+          city: payload.city,
+          interests: payload.interests,
+          notify_by_email: payload.notifyByEmail,
         },
-      });
-      if (error) throw new Error(error.message);
-
-      if (data.session && data.user) {
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', data.user.id)
-          .maybeSingle();
-        setUser(profile ? profileToUser(profile as ProfileRow, data.user) : metaToUser(data.user));
-        return 'authenticated';
-      }
-      return 'pending-confirmation';
-    }
-
-    await new Promise((resolve) => setTimeout(resolve, 700));
-    setUser({
-      ...CURRENT_USER,
-      name: payload.name.trim() || CURRENT_USER.name,
-      email: payload.email.trim() || CURRENT_USER.email,
-      city: payload.city || CURRENT_USER.city,
-      role: 'member',
-      points: 10,
-      reviewCount: 0,
-      suggestionCount: 0,
-      joinedAt: new Date().toISOString(),
+      },
     });
-    return 'authenticated';
+    if (error) throw new Error(error.message);
+
+    if (data.session && data.user) {
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', data.user.id)
+        .maybeSingle();
+      setUser(profile ? profileToUser(profile as ProfileRow, data.user) : metaToUser(data.user));
+      return 'authenticated';
+    }
+    return 'pending-confirmation';
   }, []);
 
   const continueAsGuest = useCallback(() => {
-    if (isSupabaseConfigured && supabase) void supabase.auth.signOut();
+    void supabase.auth.signOut();
     setUser(null);
   }, []);
 
   const logout = useCallback(async () => {
-    if (isSupabaseConfigured && supabase) {
-      await supabase.auth.signOut();
-    }
+    await supabase.auth.signOut();
     setUser(null);
   }, []);
 

@@ -10,8 +10,7 @@ export interface Coords {
 export type GeolocationStatus = 'idle' | 'locating' | 'granted' | 'denied' | 'unsupported';
 
 /**
- * Tarayıcı konumunu dener, başarısız olursa varsayılan konuma düşer.
- * Gerçek konum izni senaryosu için hazır bir yapı; mock akışta varsayılan konum kullanılır.
+ * Tarayıcı konumunu dener, izin verilmezse varsayılan konuma düşer.
  */
 export function useGeolocation({ enabled = true }: { enabled?: boolean } = {}) {
   const [coords, setCoords] = useState<Coords>(DEFAULT_LOCATION);
