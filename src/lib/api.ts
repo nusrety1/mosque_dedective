@@ -1,7 +1,6 @@
 import { MOSQUES, findMosqueById, findMosqueBySlug } from '@/data/mosques';
-import { REVIEWS, getReviewsByMosque } from '@/data/reviews';
 import { SUGGESTIONS, getSuggestionsByMosque } from '@/data/suggestions';
-import { DEFAULT_LOCATION } from '@/data/users';
+import { CURRENT_USER, DEFAULT_LOCATION } from '@/data/users';
 import { distanceBetween } from '@/lib/format';
 import { isSupabaseConfigured, requireSupabase } from '@/lib/supabase';
 import type {
@@ -142,9 +141,10 @@ async function mockFetchMosqueBySlug(slug: string): Promise<NearbyMosque | null>
   return mosque ? withDistance(mosque) : null;
 }
 
-async function mockFetchMosqueReviews(mosqueId: string): Promise<Review[]> {
+async function mockFetchMosqueReviews(_mosqueId: string): Promise<Review[]> {
   await delay();
-  return getReviewsByMosque(mosqueId).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  // Gerçek yorum yoksa boş döner; sahte/uydurma yorum üretilmez.
+  return [];
 }
 
 async function mockFetchMosqueSuggestions(mosqueId: string): Promise<Suggestion[]> {
@@ -169,10 +169,10 @@ async function mockFetchHomeSummary(): Promise<HomeSummary> {
     worst: boards.worst.slice(0, 5),
     mostReviewed: boards.mostReviewed.slice(0, 5),
     cleanest: boards.cleanest.slice(0, 5),
-    latestReviews: REVIEWS.filter((review) => review.status === 'published').slice(0, 6),
+    latestReviews: [],
     totals: {
       mosques: MOSQUES.length,
-      reviews: REVIEWS.length,
+      reviews: 0,
       suggestions: SUGGESTIONS.length,
       openSuggestions: SUGGESTIONS.filter((suggestion) => suggestion.status === 'open').length,
     },
@@ -190,9 +190,9 @@ async function mockSubmitReview(draft: ReviewDraft): Promise<Review> {
   return {
     id: `local-${Date.now()}`,
     mosqueId: draft.mosqueId,
-    authorId: 'u-001',
-    authorName: 'Yusuf Kaya',
-    authorRole: 'member',
+    authorId: CURRENT_USER.id,
+    authorName: CURRENT_USER.name,
+    authorRole: CURRENT_USER.role,
     ratings: draft.ratings,
     comment: draft.comment,
     photos: draft.photos,
@@ -208,8 +208,8 @@ async function mockSubmitSuggestion(draft: SuggestionDraft): Promise<Suggestion>
   return {
     id: `local-${Date.now()}`,
     mosqueId: draft.mosqueId,
-    authorId: 'u-001',
-    authorName: 'Yusuf Kaya',
+    authorId: CURRENT_USER.id,
+    authorName: CURRENT_USER.name,
     type: draft.type,
     title: draft.title,
     body: draft.body,
@@ -260,6 +260,16 @@ async function sbFetchMosqueReviews(mosqueId: string): Promise<Review[]> {
 
 async function sbFetchMosqueSuggestions(mosqueId: string): Promise<Suggestion[]> {
   const { data, error } = await requireSupabase().rpc('get_mosque_suggestions', { p_mosque_id: mosqueId });
+  return unwrap<Suggestion[]>(data, error);
+}
+
+async function sbFetchMyReviews(): Promise<Review[]> {
+  const { data, error } = await requireSupabase().rpc('get_my_reviews');
+  return unwrap<Review[]>(data, error);
+}
+
+async function sbFetchMySuggestions(): Promise<Suggestion[]> {
+  const { data, error } = await requireSupabase().rpc('get_my_suggestions');
   return unwrap<Suggestion[]>(data, error);
 }
 
@@ -364,6 +374,14 @@ export async function fetchMosqueReviews(mosqueId: string): Promise<Review[]> {
 
 export async function fetchMosqueSuggestions(mosqueId: string): Promise<Suggestion[]> {
   return isSupabaseConfigured ? sbFetchMosqueSuggestions(mosqueId) : mockFetchMosqueSuggestions(mosqueId);
+}
+
+export async function fetchMyReviews(): Promise<Review[]> {
+  return isSupabaseConfigured ? sbFetchMyReviews() : [];
+}
+
+export async function fetchMySuggestions(): Promise<Suggestion[]> {
+  return isSupabaseConfigured ? sbFetchMySuggestions() : [];
 }
 
 export async function fetchLeaderboards(): Promise<LeaderboardGroups> {

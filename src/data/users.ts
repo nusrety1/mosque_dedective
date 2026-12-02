@@ -135,8 +135,6 @@ export const USERS: User[] = [
   },
 ];
 
-export const CURRENT_USER_ID = 'u-001';
-
 export const CURRENT_USER: User = USERS[0];
 
 /** Varsayılan konum: İstanbul, Taksim meydanı çevresi. */

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { Award, Lightbulb, LogOut, MessageSquare, Settings, Sparkles, TrendingUp } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { AuthGate } from '@/components/auth/AuthGate';
@@ -10,10 +11,9 @@ import { Tabs } from '@/components/ui/Tabs';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ReviewCard } from '@/components/mosque/ReviewCard';
 import { SuggestionCard } from '@/components/mosque/SuggestionCard';
-import { REVIEWS } from '@/data/reviews';
-import { SUGGESTIONS } from '@/data/suggestions';
+import { fetchMyReviews, fetchMySuggestions } from '@/lib/api';
+import { queryKeys } from '@/lib/queryKeys';
 import { findMosqueById } from '@/data/mosques';
-import { CURRENT_USER_ID } from '@/data/users';
 import { formatDate, formatNumber, ROLE_LABELS } from '@/lib/format';
 
 type TabValue = 'reviews' | 'suggestions' | 'settings';
@@ -22,8 +22,17 @@ export function ProfilePage() {
   const { user, isAuthenticated, logout } = useAuth();
   const [tab, setTab] = useState<TabValue>('reviews');
 
-  const myReviews = REVIEWS.filter((review) => review.authorId === CURRENT_USER_ID);
-  const mySuggestions = SUGGESTIONS.filter((suggestion) => suggestion.authorId === CURRENT_USER_ID);
+  const { data: myReviews = [] } = useQuery({
+    queryKey: queryKeys.myReviews,
+    queryFn: fetchMyReviews,
+    enabled: isAuthenticated,
+  });
+
+  const { data: mySuggestions = [] } = useQuery({
+    queryKey: queryKeys.mySuggestions,
+    queryFn: fetchMySuggestions,
+    enabled: isAuthenticated,
+  });
 
   return (
     <div className="container-app py-8">
