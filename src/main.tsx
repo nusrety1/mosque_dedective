@@ -7,6 +7,22 @@ import '@/index.css';
 import { AuthProvider } from '@/context/AuthContext';
 import { router } from '@/router';
 
+const CHUNK_RELOAD_KEY = 'mescid-dedektifi:chunk-reload';
+
+/**
+ * Sayfalar lazy (dinamik import) yüklenir. Yeni bir sürüm yayınlandığında, açık kalan
+ * eski sayfa artık var olmayan chunk dosyalarını ister. Cloudflare Pages bu isteklere
+ * 200 + index.html döndürdüğü için tarayıcı "Failed to fetch dynamically imported module"
+ * hatası verir. Böyle bir durumda sayfayı bir kez yenileyip yeni sürüme geçiriyoruz.
+ */
+window.addEventListener('vite:preloadError', (event) => {
+  event.preventDefault();
+  const last = Number(sessionStorage.getItem(CHUNK_RELOAD_KEY) ?? 0);
+  if (Date.now() - last < 10_000) return; // sonsuz yenileme döngüsünü engelle
+  sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()));
+  window.location.reload();
+});
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
