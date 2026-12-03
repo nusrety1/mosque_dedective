@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { LogOut, Menu, PenLine, UserRound, X } from 'lucide-react';
+import { LogOut, PenLine, UserRound, X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { Avatar } from '@/components/ui/Avatar';
 import { buttonStyles } from '@/components/ui/Button';
@@ -15,12 +15,23 @@ export const NAV_ITEMS = [
   { to: '/about', label: 'Hakkında', end: false },
 ] as const;
 
+export function LogoMark({ className }: { className?: string }) {
+  return (
+    <span
+      className={cn(
+        'grid place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-base shadow-soft',
+        className ?? 'h-9 w-9',
+      )}
+    >
+      🕌
+    </span>
+  );
+}
+
 export function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <Link to="/" className="focus-ring flex items-center gap-2.5 rounded-xl">
-      <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-base shadow-soft">
-        🕌
-      </span>
+      <LogoMark />
       {!compact ? (
         <span className="font-display text-base font-extrabold leading-none text-navy-950">
           Mescid
@@ -101,7 +112,11 @@ export function Header() {
             onClick={() => setMenuOpen((prev) => !prev)}
             className="focus-ring grid h-9 w-9 place-items-center rounded-full text-navy-700 transition-colors hover:bg-navy-100 lg:hidden"
           >
-            {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            {menuOpen ? (
+              <X className="h-5 w-5" />
+            ) : (
+              <LogoMark className="h-9 w-9 text-base" />
+            )}
           </button>
         </div>
       </div>

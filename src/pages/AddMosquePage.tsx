@@ -1,10 +1,11 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import L from 'leaflet';
-import { MapContainer, Marker, TileLayer, useMapEvents } from 'react-leaflet';
-import { CheckCircle2, Info, MapPin, Plus } from 'lucide-react';
+import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet';
+import { CheckCircle2, Info, Loader2, MapPin, Plus } from 'lucide-react';
 import { submitMosque } from '@/lib/api';
+import { forwardGeocode, reverseGeocode } from '@/lib/geocode';
 import { useGeolocation } from '@/hooks/useGeolocation';
 import { AuthGate } from '@/components/auth/AuthGate';
 import { Button, ButtonLink } from '@/components/ui/Button';
@@ -41,16 +42,47 @@ function PickHandler({ onPick }: { onPick: (point: Point) => void }) {
   return null;
 }
 
-function LocationPicker({ point, onPick }: { point: Point; onPick: (point: Point) => void }) {
+/**
+ * Adres alanlarından çözülen konuma haritayı taşır. `MapContainer`'ın `center`
+ * değeri reaktif olmadığı için token değişiminde `flyTo` ile güncellenir.
+ * Haritaya tıklanarak seçilen noktada harita zaten orada olduğundan token artmaz.
+ */
+function RecenterOnToken({ point, token }: { point: Point; token: number }) {
+  const map = useMap();
+  const { lat, lng } = point;
+  useEffect(() => {
+    if (token === 0) return;
+    map.flyTo([lat, lng], Math.max(map.getZoom(), 15), { duration: 0.6 });
+    // Yalnızca adres değişimlerinde tetiklenir.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token, map]);
+  return null;
+}
+
+function LocationPicker({
+  point,
+  onPick,
+  focusToken,
+  className,
+}: {
+  point: Point;
+  onPick: (point: Point) => void;
+  focusToken: number;
+  className?: string;
+}) {
   return (
     <MapContainer
       center={[point.lat, point.lng]}
       zoom={15}
       scrollWheelZoom
-      className="h-64 w-full overflow-hidden rounded-2xl border border-navy-200"
+      className={cn(
+        'overflow-hidden rounded-2xl border border-navy-200',
+        className ?? 'h-64 w-full',
+      )}
     >
       <TileLayer url={PICK_TILE_URL} attribution={PICK_ATTRIBUTION} />
       <PickHandler onPick={onPick} />
+      <RecenterOnToken point={point} token={focusToken} />
       <Marker
         position={[point.lat, point.lng]}
         icon={PICK_PIN_ICON}
@@ -66,24 +98,115 @@ function LocationPicker({ point, onPick }: { point: Point; onPick: (point: Point
   );
 }
 
+type AddressField = 'city' | 'district' | 'street';
+type AddressState = Record<AddressField, string>;
+
+const ADDRESS_FALLBACK: AddressState = { city: 'İstanbul', district: '', street: '' };
+
+type AddressStatus = 'idle' | 'locating' | 'searching' | 'ready' | 'notfound';
+
+const ADDRESS_HINTS: Record<AddressStatus, string> = {
+  idle: 'Haritaya dokunarak veya adres alanlarını düzenleyerek konumu ayarla.',
+  locating: 'Konumundan adres bilgisi alınıyor...',
+  searching: 'Harita adrese göre güncelleniyor...',
+  ready: 'Adres, haritadaki konumdan otomatik dolduruldu. Gerekirse düzenleyebilirsin.',
+  notfound: 'Adres bulunamadı; alanları elle doldurabilirsin.',
+};
+
+const ADDRESS_STATUS_TONE: Record<AddressStatus, string> = {
+  idle: 'text-navy-500',
+  locating: 'text-sky-700',
+  searching: 'text-sky-700',
+  ready: 'text-brand-700',
+  notfound: 'text-amber-700',
+};
+
 export function AddMosquePage() {
   const navigate = useNavigate();
   const [name, setName] = useState('');
   const [placeType, setPlaceType] = useState<PlaceType>('masjid');
   const [venueType, setVenueType] = useState<VenueType>('mall');
-  const [city, setCity] = useState('İstanbul');
-  const [district, setDistrict] = useState('');
-  const [street, setStreet] = useState('');
+  const [address, setAddress] = useState<AddressState>(ADDRESS_FALLBACK);
   const [description, setDescription] = useState('');
   const [directions, setDirections] = useState('');
   const [amenities, setAmenities] = useState<MosqueAmenity[]>([]);
   const [picked, setPicked] = useState<Point | null>(null);
+  const [focusToken, setFocusToken] = useState(0);
+  const [addressStatus, setAddressStatus] = useState<AddressStatus>('idle');
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState<string | null>(null);
   const { coords, status: locationStatus } = useGeolocation();
 
   const point: Point = picked ?? { lat: coords.lat, lng: coords.lng };
   const locationReady = locationStatus !== 'idle' && locationStatus !== 'locating';
+
+  const geocodeTimer = useRef<number | null>(null);
+  const geocodeSeq = useRef(0);
+  const initializedRef = useRef(false);
+
+  useEffect(() => {
+    return () => {
+      if (geocodeTimer.current) window.clearTimeout(geocodeTimer.current);
+    };
+  }, []);
+
+  /** Koordinattan adresi çözer ve alanları doldurur. */
+  const applyReverseGeocode = async (target: Point) => {
+    const seq = ++geocodeSeq.current;
+    setAddressStatus('locating');
+    const result = await reverseGeocode(target.lat, target.lng);
+    if (seq !== geocodeSeq.current) return;
+    if (!result || (!result.city && !result.district && !result.street)) {
+      setAddressStatus('notfound');
+      return;
+    }
+    setAddress((prev) => ({
+      city: result.city || prev.city,
+      district: result.district || prev.district,
+      street: result.street || prev.street,
+    }));
+    setAddressStatus('ready');
+  };
+
+  /** Haritada seçilen noktayı kullan ve adresi buradan doldur. */
+  const handlePick = (next: Point) => {
+    setPicked(next);
+    void applyReverseGeocode(next);
+  };
+
+  /** Adres alanı değişince haritayı (gecikmeli) adrese göre günceller. */
+  const handleAddressChange = (field: AddressField, value: string) => {
+    const next = { ...address, [field]: value };
+    setAddress(next);
+    if (geocodeTimer.current) window.clearTimeout(geocodeTimer.current);
+    const query = [next.street, next.district, next.city, 'Türkiye'].filter(Boolean).join(', ');
+    if (query.length < 6) {
+      setAddressStatus('idle');
+      return;
+    }
+    const seq = ++geocodeSeq.current;
+    setAddressStatus('searching');
+    geocodeTimer.current = window.setTimeout(async () => {
+      const hit = await forwardGeocode(query);
+      if (seq !== geocodeSeq.current) return;
+      if (hit) {
+        setPicked(hit);
+        setFocusToken((token) => token + 1);
+        setAddressStatus('ready');
+      } else {
+        setAddressStatus('notfound');
+      }
+    }, 900);
+  };
+
+  // Konum izni verildiğinde adresi kullanıcının konumundan otomatik doldur.
+  useEffect(() => {
+    if (initializedRef.current) return;
+    if (locationStatus !== 'granted') return;
+    initializedRef.current = true;
+    void applyReverseGeocode({ lat: coords.lat, lng: coords.lng });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locationStatus, coords.lat, coords.lng]);
 
   const mutation = useMutation({
     mutationFn: submitMosque,
@@ -99,16 +222,16 @@ export function AddMosquePage() {
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     if (name.trim().length < 3) return setError('Mescid adı en az 3 karakter olmalı.');
-    if (district.trim().length < 2) return setError('İlçe bilgisini girin.');
-    if (street.trim().length < 3) return setError('Cadde / sokak bilgisini girin.');
+    if (address.district.trim().length < 2) return setError('İlçe bilgisini girin.');
+    if (address.street.trim().length < 3) return setError('Cadde / sokak bilgisini girin.');
     setError(null);
     mutation.mutate({
       name,
       placeType,
       venueType,
-      city,
-      district,
-      street,
+      city: address.city,
+      district: address.district,
+      street: address.street,
       description,
       directions,
       amenities,
@@ -139,12 +262,13 @@ export function AddMosquePage() {
               onClick={() => {
                 setSubmitted(null);
                 setName('');
-                setDistrict('');
-                setStreet('');
+                setAddress(ADDRESS_FALLBACK);
                 setDescription('');
                 setDirections('');
                 setAmenities([]);
                 setPicked(null);
+                setFocusToken(0);
+                void applyReverseGeocode({ lat: coords.lat, lng: coords.lng });
               }}
             >
               Yeni kayıt ekle
@@ -209,33 +333,70 @@ export function AddMosquePage() {
                 </Field>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-3">
-                <Field label="Şehir">
-                  <Input value={city} onChange={(event) => setCity(event.target.value)} />
-                </Field>
-                <Field label="İlçe">
-                  <Input
-                    value={district}
-                    onChange={(event) => setDistrict(event.target.value)}
-                    placeholder="Örn. Bayrampaşa"
-                  />
-                </Field>
-                <Field label="Cadde / Sokak">
-                  <Input
-                    value={street}
-                    onChange={(event) => setStreet(event.target.value)}
-                    placeholder="Örn. Kocatepe Cd."
-                  />
-                </Field>
-              </div>
+              <div className="space-y-3">
+                <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-start">
+                  <div className="space-y-4">
+                    <Field label="Şehir">
+                      <Input
+                        value={address.city}
+                        onChange={(event) => handleAddressChange('city', event.target.value)}
+                      />
+                    </Field>
+                    <Field label="İlçe">
+                      <Input
+                        value={address.district}
+                        onChange={(event) => handleAddressChange('district', event.target.value)}
+                        placeholder="Örn. Bayrampaşa"
+                      />
+                    </Field>
+                    <Field label="Cadde / Sokak">
+                      <Input
+                        value={address.street}
+                        onChange={(event) => handleAddressChange('street', event.target.value)}
+                        placeholder="Örn. Kocatepe Cd."
+                      />
+                    </Field>
+                  </div>
 
-              <Field label="Açıklama" hint="Mescidin genel durumu hakkında kısa bir not.">
-                <Textarea
-                  value={description}
-                  onChange={(event) => setDescription(event.target.value)}
-                  placeholder="Örn. Cemaati yoğun, temizliği iyi; cuma günleri erken doluyor."
-                />
-              </Field>
+                  <div className="space-y-2">
+                    <span className="block text-sm font-semibold text-navy-800">
+                      Konumu haritada işaretle
+                    </span>
+                    <div className="mx-auto h-44 w-44 sm:mx-0">
+                      {locationReady ? (
+                        <LocationPicker
+                          point={point}
+                          onPick={handlePick}
+                          focusToken={focusToken}
+                          className="h-full w-full"
+                        />
+                      ) : (
+                        <div className="grid h-full w-full place-items-center rounded-2xl border border-dashed border-navy-200 bg-navy-50 text-center text-xs text-navy-500">
+                          Konum alınıyor...
+                        </div>
+                      )}
+                    </div>
+                    <p className="flex items-center gap-1.5 font-mono text-[11px] text-navy-400">
+                      <MapPin className="h-3.5 w-3.5" />
+                      {point.lat.toFixed(5)}, {point.lng.toFixed(5)}
+                      {picked ? null : ' (mevcut konumunuz)'}
+                    </p>
+                  </div>
+                </div>
+                <p
+                  className={cn(
+                    'flex items-center gap-1.5 text-xs',
+                    ADDRESS_STATUS_TONE[addressStatus],
+                  )}
+                >
+                  {addressStatus === 'locating' || addressStatus === 'searching' ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <MapPin className="h-3.5 w-3.5" />
+                  )}
+                  {ADDRESS_HINTS[addressStatus]}
+                </p>
+              </div>
 
               <Field
                 label="Yol tarifi / nasıl bulunur?"
@@ -245,6 +406,14 @@ export function AddMosquePage() {
                   value={directions}
                   onChange={(event) => setDirections(event.target.value)}
                   placeholder="Örn. AVM'nin -1 katında, sinema yanındaki koridorda. Tabela yok; reyonun arkasından girilir."
+                />
+              </Field>
+
+              <Field label="Açıklama" hint="Mescidin genel durumu hakkında kısa bir not.">
+                <Textarea
+                  value={description}
+                  onChange={(event) => setDescription(event.target.value)}
+                  placeholder="Örn. Cemaati yoğun, temizliği iyi; cuma günleri erken doluyor."
                 />
               </Field>
 
@@ -275,24 +444,6 @@ export function AddMosquePage() {
                     );
                   })}
                 </div>
-              </Field>
-
-              <Field
-                label="Konumu haritada işaretle"
-                hint="Haritaya dokunarak mescidin tam yerini seç; iğneyi sürükleyerek de ayarlayabilirsin."
-              >
-                {locationReady ? (
-                  <LocationPicker point={point} onPick={setPicked} />
-                ) : (
-                  <div className="grid h-64 w-full place-items-center rounded-2xl border border-dashed border-navy-200 bg-navy-50 text-sm text-navy-500">
-                    Konum alınıyor...
-                  </div>
-                )}
-                <p className="mt-2 flex items-center gap-1.5 font-mono text-xs text-navy-400">
-                  <MapPin className="h-3.5 w-3.5" />
-                  {point.lat.toFixed(5)}, {point.lng.toFixed(5)}
-                  {picked ? null : ' (mevcut konumunuz)'}
-                </p>
               </Field>
 
               {error ? <p className="text-sm font-medium text-rose-600">{error}</p> : null}

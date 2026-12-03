@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
-import { Building2 } from 'lucide-react';
+import { Building2, Plus } from 'lucide-react';
 import { fetchMosques, type MosqueFilters as Filters, type MosqueSort } from '@/lib/api';
 import { queryKeys } from '@/lib/queryKeys';
 import { MosqueCard } from '@/components/mosque/MosqueCard';
@@ -40,12 +40,18 @@ export function MosquesListPage() {
 
   return (
     <div className="container-app py-8">
-      <header className="mb-6">
-        <h1 className="font-display text-2xl font-extrabold text-navy-950 sm:text-3xl">Mescidler</h1>
-        <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-navy-500">
-          Kayıtlı tüm mescidleri filtreleyin. Puanlar temizlik ve ulaşım değerlendirmelerinin
-          ortalamasıdır.
-        </p>
+      <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h1 className="font-display text-2xl font-extrabold text-navy-950 sm:text-3xl">Mescidler</h1>
+          <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-navy-500">
+            Kayıtlı tüm mescidleri filtreleyin. Puanlar temizlik ve ulaşım değerlendirmelerinin
+            ortalamasıdır.
+          </p>
+        </div>
+        <ButtonLink to="/mosques/new" size="sm" className="shrink-0">
+          <Plus className="h-4 w-4" />
+          Yeni mescid ekle
+        </ButtonLink>
       </header>
 
       <div className="card mb-6 p-4">
