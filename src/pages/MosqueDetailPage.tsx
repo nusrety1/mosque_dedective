@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -47,6 +47,7 @@ type TabValue = 'overview' | 'reviews' | 'suggestions' | 'location';
 
 export function MosqueDetailPage() {
   const { slug = '' } = useParams();
+  const queryClient = useQueryClient();
   const [tab, setTab] = useState<TabValue>('overview');
   const [activePhoto, setActivePhoto] = useState(0);
   const [reviewModal, setReviewModal] = useState(false);
@@ -481,6 +482,12 @@ export function MosqueDetailPage() {
         onSubmitted={(review) => {
           setNewReviews((prev) => [review, ...prev]);
           setTab('reviews');
+          // Yeni yorum sunucuda özet puanları yeniden hesaplıyor; önbelleği tazele
+          // ki genel puan ve kriter ortalamaları sayfa yenilemeden güncellensin.
+          void queryClient.invalidateQueries({ queryKey: queryKeys.mosque(slug) });
+          void queryClient.invalidateQueries({ queryKey: ['mosques'] });
+          void queryClient.invalidateQueries({ queryKey: queryKeys.home });
+          void queryClient.invalidateQueries({ queryKey: queryKeys.leaderboards });
         }}
       />
       <SuggestionFormModal

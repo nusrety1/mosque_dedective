@@ -5,6 +5,7 @@ import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Field, Textarea } from '@/components/ui/Field';
 import { StarInput } from '@/components/ui/RatingStars';
+import { ScorePill } from '@/components/ui/ScorePill';
 import { useAuth } from '@/context/AuthContext';
 import { submitReview, type ReviewDraft } from '@/lib/api';
 import {
@@ -29,11 +30,22 @@ interface PhotoDraft {
   previewUrl: string;
 }
 
+/** Kullanıcıdan istenen alt kriterler. Genel puan bunlardan hesaplanır. */
 const CRITERIA = [
-  { key: 'overall', label: 'Genel değerlendirme' },
   { key: 'cleanliness', label: 'Temizlik' },
   { key: 'accessibility', label: 'Ulaşım / erişim' },
 ] as const;
+
+type CriterionKey = (typeof CRITERIA)[number]['key'];
+
+const EMPTY_SCORES: Record<CriterionKey, number> = { cleanliness: 0, accessibility: 0 };
+
+/** Genel puan, alt kriterlerin ortalamasıdır (kullanıcıdan ayrıca istenmez). */
+function averageScore(values: number[]): number {
+  if (values.length === 0) return 0;
+  const total = values.reduce((sum, value) => sum + value, 0);
+  return Math.round((total / values.length) * 100) / 100;
+}
 
 export function ReviewFormModal({
   open,
@@ -44,11 +56,15 @@ export function ReviewFormModal({
 }: ReviewFormModalProps) {
   const { user } = useAuth();
   const inputRef = useRef<HTMLInputElement>(null);
-  const [scores, setScores] = useState({ overall: 0, cleanliness: 0, accessibility: 0 });
+  const [scores, setScores] = useState<Record<CriterionKey, number>>(EMPTY_SCORES);
   const [comment, setComment] = useState('');
   const [photos, setPhotos] = useState<PhotoDraft[]>([]);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const criterionValues = Object.values(scores);
+  const allScored = criterionValues.every((score) => score > 0);
+  const overall = averageScore(criterionValues);
 
   const mutation = useMutation({
     mutationFn: (draft: ReviewDraft) => submitReview(draft),
@@ -67,7 +83,7 @@ export function ReviewFormModal({
   };
 
   const reset = () => {
-    setScores({ overall: 0, cleanliness: 0, accessibility: 0 });
+    setScores(EMPTY_SCORES);
     setComment('');
     clearPhotos();
     setUploading(false);
@@ -108,8 +124,8 @@ export function ReviewFormModal({
   };
 
   const handleSubmit = async () => {
-    if (Object.values(scores).some((score) => score === 0)) {
-      setError('Lütfen üç kriterin tamamını puanlayın.');
+    if (!allScored) {
+      setError('Lütfen tüm kriterleri puanlayın.');
       return;
     }
     if (comment.trim().length < 12) {
@@ -133,7 +149,7 @@ export function ReviewFormModal({
       }
       mutation.mutate({
         mosqueId,
-        ratings: scores,
+        ratings: { overall, cleanliness: scores.cleanliness, accessibility: scores.accessibility },
         comment: comment.trim(),
         photos: photoUrls,
       });
@@ -167,6 +183,20 @@ export function ReviewFormModal({
               />
             </div>
           ))}
+        </div>
+
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-brand-100 bg-brand-50/60 px-4 py-3">
+          <div>
+            <p className="text-sm font-semibold text-navy-800">Genel puan</p>
+            <p className="text-xs text-navy-500">
+              Yukarıdaki puanların ortalaması olarak otomatik hesaplanır
+            </p>
+          </div>
+          {allScored ? (
+            <ScorePill score={overall} size="md" />
+          ) : (
+            <span className="text-sm font-semibold text-navy-400">— / 5</span>
+          )}
         </div>
 
         <Field label="Yorumun" hint="Temizlik, abdesthane, tabela, saat bilgisi gibi detaylar çok değerli.">
