@@ -9,6 +9,7 @@ import { MosqueFilters } from '@/components/mosque/MosqueFilters';
 import { ButtonLink } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { GridSkeleton } from '@/components/ui/Skeleton';
+import { useSeo } from '@/hooks/useSeo';
 
 export function MosquesListPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -36,6 +37,13 @@ export function MosquesListPage() {
   const { data, isLoading } = useQuery({
     queryKey: queryKeys.mosques(filters as Record<string, unknown>),
     queryFn: () => fetchMosques(filters),
+  });
+
+  useSeo({
+    title: 'Mescidler',
+    description:
+      'Türkiye genelindeki mescidleri keşfet: adres, yol tarifi, temizlik ve ulaşım puanları. Şehir, ilçe ve mekân tipine göre filtrele.',
+    path: '/mosques',
   });
 
   return (

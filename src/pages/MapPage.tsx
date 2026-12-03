@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { MosqueCard } from '@/components/mosque/MosqueCard';
 import { ButtonLink } from '@/components/ui/Button';
 import { useGeolocation } from '@/hooks/useGeolocation';
+import { useSeo } from '@/hooks/useSeo';
 import { formatDistance } from '@/lib/format';
 
 export function MapPage() {
@@ -28,6 +29,13 @@ export function MapPage() {
     () => data?.find((mosque) => mosque.id === activeId) ?? null,
     [data, activeId],
   );
+
+  useSeo({
+    title: 'Mescid haritası',
+    description:
+      'Yakınındaki mescidleri harita üzerinde gör; konum, adres ve topluluk puanlarına tek ekrandan ulaş.',
+    path: '/map',
+  });
 
   return (
     <div className="container-app py-6">

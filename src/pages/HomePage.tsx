@@ -22,7 +22,9 @@ import { ButtonLink, buttonStyles } from '@/components/ui/Button';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { GridSkeleton, Skeleton } from '@/components/ui/Skeleton';
 import { useGeolocation } from '@/hooks/useGeolocation';
+import { useSeo } from '@/hooks/useSeo';
 import { cn, formatNumber } from '@/lib/format';
+import { SITE_DESCRIPTION } from '@/lib/seo';
 
 export function HomePage() {
   const navigate = useNavigate();
@@ -32,6 +34,12 @@ export function HomePage() {
   const { data, isLoading } = useQuery({
     queryKey: queryKeys.home,
     queryFn: fetchHomeSummary,
+  });
+
+  useSeo({
+    title: 'Mescid Dedektifi',
+    description: SITE_DESCRIPTION,
+    path: '/',
   });
 
   const submitSearch = (event: FormEvent) => {

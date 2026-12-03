@@ -1,8 +1,16 @@
 import { Link } from 'react-router-dom';
 import { Compass } from 'lucide-react';
 import { ButtonLink } from '@/components/ui/Button';
+import { useSeo } from '@/hooks/useSeo';
 
 export function NotFoundPage() {
+  useSeo({
+    title: 'Sayfa bulunamadı',
+    description: 'Aradığın sayfa taşınmış veya kaldırılmış olabilir.',
+    path: '/404',
+    noindex: true,
+  });
+
   return (
     <div className="container-app grid min-h-[60vh] place-items-center py-16 text-center">
       <div>

@@ -14,6 +14,7 @@ import { SuggestionCard } from '@/components/mosque/SuggestionCard';
 import { fetchMyReviews, fetchMySuggestions } from '@/lib/api';
 import { queryKeys } from '@/lib/queryKeys';
 import { findMosqueById } from '@/data/mosques';
+import { useSeo } from '@/hooks/useSeo';
 import { formatDate, formatNumber, ROLE_LABELS } from '@/lib/format';
 
 type TabValue = 'reviews' | 'suggestions' | 'settings';
@@ -32,6 +33,13 @@ export function ProfilePage() {
     queryKey: queryKeys.mySuggestions,
     queryFn: fetchMySuggestions,
     enabled: isAuthenticated,
+  });
+
+  useSeo({
+    title: 'Profilim',
+    description: 'Yorumların, önerilerin ve topluluk puanların.',
+    path: '/profile',
+    noindex: true,
   });
 
   return (

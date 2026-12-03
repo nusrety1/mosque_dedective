@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
 import { Field, Input } from '@/components/ui/Field';
+import { useSeo } from '@/hooks/useSeo';
 
 /**
  * Yönetici girişi. Normal kullanıcı girişinden ayrıdır ve yalnızca
@@ -19,6 +20,13 @@ export function AdminLoginPage() {
   const [password, setPassword] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useSeo({
+    title: 'Yönetim girişi',
+    description: 'Mescid Dedektifi yönetim paneli girişi.',
+    path: '/admin/login',
+    noindex: true,
+  });
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();

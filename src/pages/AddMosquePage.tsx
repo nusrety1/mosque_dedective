@@ -7,6 +7,7 @@ import { CheckCircle2, Info, Loader2, MapPin, Plus } from 'lucide-react';
 import { submitMosque } from '@/lib/api';
 import { forwardGeocode, reverseGeocode } from '@/lib/geocode';
 import { useGeolocation } from '@/hooks/useGeolocation';
+import { useSeo } from '@/hooks/useSeo';
 import { AuthGate } from '@/components/auth/AuthGate';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { Field, Input, Select, Textarea } from '@/components/ui/Field';
@@ -211,6 +212,13 @@ export function AddMosquePage() {
   const mutation = useMutation({
     mutationFn: submitMosque,
     onSuccess: (result) => setSubmitted(result.name),
+  });
+
+  useSeo({
+    title: 'Yeni mescid ekle',
+    description: 'Bulunduğun konumdan adres bilgilerini otomatik doldurarak yeni bir mescid kaydı oluştur.',
+    path: '/mosques/new',
+    noindex: true,
   });
 
   const toggleAmenity = (amenity: MosqueAmenity) => {

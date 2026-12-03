@@ -18,6 +18,13 @@ import {
 } from 'lucide-react';
 import { fetchMosqueBySlug, fetchMosqueReviews, fetchMosqueSuggestions } from '@/lib/api';
 import { queryKeys } from '@/lib/queryKeys';
+import { useSeo } from '@/hooks/useSeo';
+import {
+  buildBreadcrumbJsonLd,
+  buildMosqueJsonLd,
+  mosqueTitle,
+  SITE_DESCRIPTION,
+} from '@/lib/seo';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Stars } from '@/components/ui/RatingStars';
@@ -74,6 +81,30 @@ export function MosqueDetailPage() {
     queryFn: () => fetchMosqueSuggestions(mosqueId),
     enabled: Boolean(mosqueId),
   });
+
+  // Arama sonuçları için "«Mescid adı» — ilçe, il" başlığı ve zengin sonuç şeması.
+  useSeo(
+    {
+      title: mosque ? mosqueTitle(mosque) : 'Mescid',
+      description: mosque
+        ? mosque.description || mosque.directions || SITE_DESCRIPTION
+        : SITE_DESCRIPTION,
+      path: `/mosques/${slug}`,
+      noindex: !isLoading && !mosque,
+      image: mosque?.photos[0],
+      jsonLd: mosque
+        ? [
+            buildMosqueJsonLd(mosque),
+            buildBreadcrumbJsonLd([
+              { name: 'Ana sayfa', path: '/' },
+              { name: 'Mescidler', path: '/mosques' },
+              { name: mosque.name, path: `/mosques/${mosque.slug}` },
+            ]),
+          ]
+        : [],
+    },
+    [slug, mosque],
+  );
 
   if (isLoading) {
     return (

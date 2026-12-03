@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { MosqueListItem } from '@/components/mosque/MosqueListItem';
 import { ReviewFormModal } from '@/components/forms/ReviewFormModal';
 import { AuthGate } from '@/components/auth/AuthGate';
+import { useSeo } from '@/hooks/useSeo';
 import type { MosqueCardData } from '@/components/mosque/MosqueCard';
 
 /**
@@ -29,6 +30,13 @@ export function ReviewPage() {
   });
 
   const results = data ?? [];
+
+  useSeo({
+    title: 'Yorum yaz',
+    description: 'Bir mescidi temizlik ve ulaşım kriterlerine göre puanla, deneyimini paylaş.',
+    path: '/review',
+    noindex: true,
+  });
 
   return (
     <div className="container-app py-8">

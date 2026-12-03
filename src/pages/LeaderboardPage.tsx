@@ -7,6 +7,7 @@ import { MosqueListItem } from '@/components/mosque/MosqueListItem';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Tabs } from '@/components/ui/Tabs';
+import { useSeo } from '@/hooks/useSeo';
 import { cn } from '@/lib/format';
 import type { Mosque } from '@/types';
 
@@ -51,6 +52,13 @@ export function LeaderboardPage() {
 
   const list: Mosque[] | undefined = data?.[board];
   const info = INFO[board];
+
+  useSeo({
+    title: 'Sıralamalar',
+    description:
+      'Topluluk puanlarına göre en temiz, en çok yorumlanan ve en çok öneri alan mescidler.',
+    path: '/leaderboard',
+  });
 
   return (
     <div className="container-app py-8">

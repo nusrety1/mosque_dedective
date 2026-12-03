@@ -3,6 +3,7 @@ import { Building2, ChartColumn, LogOut, MessageSquareWarning, ShieldAlert, User
 import { useAuth } from '@/context/AuthContext';
 import { Button, ButtonLink, buttonStyles } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
+import { useSeo } from '@/hooks/useSeo';
 import { cn } from '@/lib/format';
 
 const ADMIN_NAV = [
@@ -16,6 +17,13 @@ const ADMIN_NAV = [
 export function AdminLayout() {
   const { user, isAuthenticated, isAdmin, logout } = useAuth();
   const location = useLocation();
+
+  useSeo({
+    title: 'Yönetim paneli',
+    description: 'Mescid Dedektifi yönetim paneli.',
+    path: '/admin',
+    noindex: true,
+  });
 
   if (!isAuthenticated || !user) {
     return <Navigate to={`/admin/login?redirect=${encodeURIComponent(location.pathname)}`} replace />;

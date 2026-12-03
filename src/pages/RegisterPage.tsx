@@ -5,6 +5,7 @@ import { useAuth, type RegisterResult } from '@/context/AuthContext';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { Field, Input } from '@/components/ui/Field';
 import { Logo } from '@/components/layout/Header';
+import { useSeo } from '@/hooks/useSeo';
 import { cn } from '@/lib/format';
 
 const INTERESTS = [
@@ -38,6 +39,13 @@ export function RegisterPage() {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [outcome, setOutcome] = useState<RegisterResult | null>(null);
+
+  useSeo({
+    title: 'Kayıt ol',
+    description: 'Mescid Dedektifi hesabı oluştur; mescidleri puanla ve öneri sun.',
+    path: '/register',
+    noindex: true,
+  });
 
   const toggleInterest = (value: string) => {
     setInterests((prev) => (prev.includes(value) ? prev.filter((item) => item !== value) : [...prev, value]));

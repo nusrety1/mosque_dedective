@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { Building2, Compass, MapPin, MessageSquare, ShieldCheck, Sparkles, Users } from 'lucide-react';
 import { ButtonLink } from '@/components/ui/Button';
 import { IMAGES } from '@/data/images';
+import { useSeo } from '@/hooks/useSeo';
 
 const STEPS = [
   {
@@ -27,6 +28,13 @@ const STEPS = [
 ];
 
 export function AboutPage() {
+  useSeo({
+    title: 'Hakkında',
+    description:
+      'Mescid Dedektifi nedir, nasıl çalışır? Umuma açık alanlardaki mescidlerin durumunu topluluk verisiyle görünür kılıyoruz.',
+    path: '/about',
+  });
+
   return (
     <div>
       <section className="relative overflow-hidden">

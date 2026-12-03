@@ -5,6 +5,7 @@ import { useAuth } from '@/context/AuthContext';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { Field, Input } from '@/components/ui/Field';
 import { Logo } from '@/components/layout/Header';
+import { useSeo } from '@/hooks/useSeo';
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -16,6 +17,13 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useSeo({
+    title: 'Giriş yap',
+    description: 'Mescid Dedektifi hesabına giriş yap.',
+    path: '/login',
+    noindex: true,
+  });
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
