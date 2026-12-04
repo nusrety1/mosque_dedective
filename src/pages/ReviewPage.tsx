@@ -1,18 +1,21 @@
-import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, PenLine, Plus, Search } from 'lucide-react';
-import { fetchMosques } from '@/lib/api';
+import { fetchMosquesPage } from '@/lib/api';
 import { queryKeys } from '@/lib/queryKeys';
 import { Input } from '@/components/ui/Field';
 import { ButtonLink } from '@/components/ui/Button';
 import { CardSkeleton } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { Pagination } from '@/components/ui/Pagination';
 import { MosqueListItem } from '@/components/mosque/MosqueListItem';
 import { ReviewFormModal } from '@/components/forms/ReviewFormModal';
 import { AuthGate } from '@/components/auth/AuthGate';
 import { useSeo } from '@/hooks/useSeo';
 import type { MosqueCardData } from '@/components/mosque/MosqueCard';
+
+const PAGE_SIZE = 8;
 
 /**
  * Değerlendirme başlangıç akışı: kullanıcı önce mescidi seçer,
@@ -21,15 +24,24 @@ import type { MosqueCardData } from '@/components/mosque/MosqueCard';
  */
 export function ReviewPage() {
   const [query, setQuery] = useState('');
+  const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<MosqueCardData | null>(null);
   const [submittedName, setSubmittedName] = useState<string | null>(null);
 
+  // Arama terimi değişince ilk sayfaya dön.
+  useEffect(() => {
+    setPage(1);
+  }, [query]);
+
   const { data, isLoading } = useQuery({
-    queryKey: queryKeys.mosques({ query, sort: 'distance_asc' }),
-    queryFn: () => fetchMosques({ query, sort: 'distance_asc' }),
+    queryKey: queryKeys.mosques({ query, sort: 'distance_asc', page }),
+    queryFn: () => fetchMosquesPage({ query, sort: 'distance_asc' }, page, PAGE_SIZE),
+    placeholderData: keepPreviousData,
   });
 
-  const results = data ?? [];
+  const results = data?.items ?? [];
+  const total = data?.total ?? 0;
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   useSeo({
     title: 'Yorum yaz',
@@ -98,22 +110,25 @@ export function ReviewPage() {
                   }
                 />
               ) : (
-                <ul className="space-y-2.5">
-                  {results.map((mosque) => (
-                    <li key={mosque.id}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSubmittedName(null);
-                          setSelected(mosque);
-                        }}
-                        className="focus-ring w-full rounded-2xl text-left"
-                      >
-                        <MosqueListItem mosque={mosque} />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                <>
+                  <ul className="space-y-2.5">
+                    {results.map((mosque) => (
+                      <li key={mosque.id}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSubmittedName(null);
+                            setSelected(mosque);
+                          }}
+                          className="focus-ring w-full rounded-2xl text-left"
+                        >
+                          <MosqueListItem mosque={mosque} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  <Pagination page={page} pageCount={pageCount} onChange={setPage} className="pt-2" />
+                </>
               )}
 
               <p className="pt-1 text-center text-xs text-navy-500">

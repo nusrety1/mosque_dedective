@@ -11,7 +11,7 @@ export const queryKeys = {
   prayerTimes: (scope: string, location: string) => ['prayer-times', scope, location] as const,
   adminStats: ['admin', 'stats'] as const,
   adminUsers: ['admin', 'users'] as const,
-  adminMosques: (query: string) => ['admin', 'mosques', query] as const,
+  adminMosques: (query: string, page = 1) => ['admin', 'mosques', query, page] as const,
   adminReviews: (status: string) => ['admin', 'reviews', status] as const,
   adminSuggestions: (status: string) => ['admin', 'suggestions', status] as const,
 };

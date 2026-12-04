@@ -1,33 +1,47 @@
-import { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useMemo, useState } from 'react';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { List, MapPin, X } from 'lucide-react';
-import { fetchMosques, type MosqueFilters as Filters } from '@/lib/api';
+import { fetchMosquesPage, type MosqueFilters as Filters } from '@/lib/api';
 import { queryKeys } from '@/lib/queryKeys';
 import { MosqueMap } from '@/components/mosque/MosqueMap';
 import { MosqueFilters } from '@/components/mosque/MosqueFilters';
 import { MosqueListItem } from '@/components/mosque/MosqueListItem';
 import { CardSkeleton } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { Pagination } from '@/components/ui/Pagination';
 import { MosqueCard } from '@/components/mosque/MosqueCard';
 import { ButtonLink } from '@/components/ui/Button';
 import { useGeolocation } from '@/hooks/useGeolocation';
 import { useSeo } from '@/hooks/useSeo';
 import { formatDistance } from '@/lib/format';
 
+const PAGE_SIZE = 12;
+
 export function MapPage() {
   const [filters, setFilters] = useState<Filters>({ sort: 'distance_asc' });
+  const [page, setPage] = useState(1);
   const [activeId, setActiveId] = useState<string | null>(null);
   const { coords, status } = useGeolocation();
   const userLocation = status === 'granted' ? coords : null;
 
+  // Filtre değişince ilk sayfaya dön.
+  useEffect(() => {
+    setPage(1);
+  }, [filters.query, filters.sort, filters.venueType, filters.placeType, filters.maxRating]);
+
   const { data, isLoading } = useQuery({
-    queryKey: queryKeys.mosques(filters as Record<string, unknown>),
-    queryFn: () => fetchMosques(filters),
+    queryKey: queryKeys.mosques({ ...filters, page } as Record<string, unknown>),
+    queryFn: () => fetchMosquesPage(filters, page, PAGE_SIZE),
+    placeholderData: keepPreviousData,
   });
 
+  const items = data?.items ?? [];
+  const total = data?.total ?? 0;
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
   const active = useMemo(
-    () => data?.find((mosque) => mosque.id === activeId) ?? null,
-    [data, activeId],
+    () => items.find((mosque) => mosque.id === activeId) ?? null,
+    [items, activeId],
   );
 
   useSeo({
@@ -43,7 +57,7 @@ export function MapPage() {
         <div>
           <h1 className="font-display text-2xl font-extrabold text-navy-950">Harita</h1>
           <p className="mt-1 text-sm text-navy-500">
-            {data ? `${data.length} mescid listeleniyor` : 'Mescidler yükleniyor'} · konum: {coords.label}
+            {data ? `${total} mescid` : 'Mescidler yükleniyor'} · konum: {coords.label}
           </p>
         </div>
         <ButtonLink to="/mosques" variant="outline" size="sm">
@@ -77,7 +91,7 @@ export function MapPage() {
                 <CardSkeleton />
                 <CardSkeleton />
               </div>
-            ) : !data || data.length === 0 ? (
+            ) : items.length === 0 ? (
               <EmptyState
                 icon={MapPin}
                 title="Sonuç bulunamadı"
@@ -85,7 +99,7 @@ export function MapPage() {
               />
             ) : (
               <ul className="space-y-2.5">
-                {data.map((mosque) => (
+                {items.map((mosque) => (
                   <li key={mosque.id}>
                     <button
                       type="button"
@@ -105,18 +119,20 @@ export function MapPage() {
               </ul>
             )}
           </div>
+
+          <Pagination page={page} pageCount={pageCount} onChange={setPage} />
         </div>
 
         {/* Harita */}
         <div className="order-1 lg:order-2 lg:sticky lg:top-20 lg:h-[calc(100vh-6rem)]">
           <MosqueMap
-            mosques={data ?? []}
+            mosques={items}
             center={coords}
             userLocation={userLocation}
             zoom={11}
             activeId={activeId}
             onMarkerClick={setActiveId}
-            fitBounds={!activeId && (data?.length ?? 0) > 0}
+            fitBounds={!activeId && items.length > 0}
             className="h-[420px] w-full lg:h-full"
           />
           {active ? (

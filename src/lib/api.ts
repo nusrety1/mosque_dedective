@@ -27,6 +27,11 @@ export interface MosqueFilters {
   sort?: MosqueSort;
 }
 
+export interface Page<T> {
+  items: T[];
+  total: number;
+}
+
 export interface HomeSummary {
   nearby: NearbyMosque[];
   worst: Mosque[];
@@ -141,7 +146,11 @@ function unwrap<T>(data: unknown, error: { message: string } | null): T {
 /* Supabase uygulaması                                                 */
 /* ------------------------------------------------------------------ */
 
-async function sbFetchMosques(filters: MosqueFilters = {}, limit?: number): Promise<NearbyMosque[]> {
+async function sbFetchMosques(
+  filters: MosqueFilters = {},
+  limit?: number,
+  offset = 0,
+): Promise<NearbyMosque[]> {
   const { query, venueType = 'all', placeType = 'all', maxRating, sort = 'distance_asc' } = filters;
   const { data, error } = await supabase.rpc('search_mosques', {
     p_lat: DEFAULT_LOCATION.lat,
@@ -152,8 +161,20 @@ async function sbFetchMosques(filters: MosqueFilters = {}, limit?: number): Prom
     p_max_rating: typeof maxRating === 'number' ? maxRating : null,
     p_sort: sort,
     p_limit: limit ?? null,
+    p_offset: offset,
   });
   return unwrap<NearbyMosque[]>(data, error);
+}
+
+async function sbCountMosques(filters: MosqueFilters = {}): Promise<number> {
+  const { query, venueType = 'all', placeType = 'all', maxRating } = filters;
+  const { data, error } = await supabase.rpc('count_mosques', {
+    p_query: query?.trim() ? query.trim() : null,
+    p_venue: venueType !== 'all' ? venueType : null,
+    p_place: placeType !== 'all' ? placeType : null,
+    p_max_rating: typeof maxRating === 'number' ? maxRating : null,
+  });
+  return unwrap<number>(data, error);
 }
 
 async function sbFetchMosqueBySlug(slug: string): Promise<NearbyMosque | null> {
@@ -276,11 +297,24 @@ async function sbFetchAdminUsers(): Promise<AdminUser[]> {
   return unwrap<AdminUser[]>(data, error);
 }
 
-async function sbFetchAdminMosques(query = ''): Promise<Mosque[]> {
+async function sbFetchAdminMosques(
+  query = '',
+  limit?: number,
+  offset = 0,
+): Promise<Mosque[]> {
   const { data, error } = await supabase.rpc('admin_list_mosques', {
     p_query: query.trim() || null,
+    p_limit: limit ?? null,
+    p_offset: offset,
   });
   return unwrap<Mosque[]>(data, error);
+}
+
+async function sbCountAdminMosques(query = ''): Promise<number> {
+  const { data, error } = await supabase.rpc('admin_count_mosques', {
+    p_query: query.trim() || null,
+  });
+  return unwrap<number>(data, error);
 }
 
 async function sbFetchAdminReviews(status = ''): Promise<AdminReview[]> {
@@ -360,6 +394,19 @@ export async function fetchMosques(filters: MosqueFilters = {}): Promise<NearbyM
   return sbFetchMosques(filters);
 }
 
+export async function fetchMosquesPage(
+  filters: MosqueFilters,
+  page: number,
+  pageSize: number,
+): Promise<Page<NearbyMosque>> {
+  const offset = Math.max(page - 1, 0) * pageSize;
+  const [items, total] = await Promise.all([
+    sbFetchMosques(filters, pageSize, offset),
+    sbCountMosques(filters),
+  ]);
+  return { items, total };
+}
+
 export async function fetchNearbyMosques(limit = 6): Promise<NearbyMosque[]> {
   return sbFetchMosques({ sort: 'distance_asc' }, limit);
 }
@@ -420,8 +467,17 @@ export async function fetchAdminUsers(): Promise<AdminUser[]> {
   return sbFetchAdminUsers();
 }
 
-export async function fetchAdminMosques(query = ''): Promise<Mosque[]> {
-  return sbFetchAdminMosques(query);
+export async function fetchAdminMosques(
+  query = '',
+  page = 1,
+  pageSize = 20,
+): Promise<Page<Mosque>> {
+  const offset = Math.max(page - 1, 0) * pageSize;
+  const [items, total] = await Promise.all([
+    sbFetchAdminMosques(query, pageSize, offset),
+    sbCountAdminMosques(query),
+  ]);
+  return { items, total };
 }
 
 export async function fetchAdminReviews(status = ''): Promise<AdminReview[]> {

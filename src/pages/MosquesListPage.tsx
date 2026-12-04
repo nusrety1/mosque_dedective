@@ -1,15 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { Building2, Plus } from 'lucide-react';
-import { fetchMosques, type MosqueFilters as Filters, type MosqueSort } from '@/lib/api';
+import { fetchMosquesPage, type MosqueFilters as Filters, type MosqueSort } from '@/lib/api';
 import { queryKeys } from '@/lib/queryKeys';
 import { MosqueCard } from '@/components/mosque/MosqueCard';
 import { MosqueFilters } from '@/components/mosque/MosqueFilters';
 import { ButtonLink } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { GridSkeleton } from '@/components/ui/Skeleton';
+import { Pagination } from '@/components/ui/Pagination';
 import { useSeo } from '@/hooks/useSeo';
+
+const PAGE_SIZE = 12;
 
 export function MosquesListPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -25,6 +28,7 @@ export function MosquesListPage() {
   );
 
   const [filters, setFilters] = useState<Filters>(initial);
+  const [page, setPage] = useState(1);
 
   // Arama terimini URL'de tutalım; paylaşılabilir linkler bozulmasın.
   useEffect(() => {
@@ -34,10 +38,20 @@ export function MosquesListPage() {
     setSearchParams(next, { replace: true });
   }, [filters.query, filters.sort, setSearchParams]);
 
-  const { data, isLoading } = useQuery({
-    queryKey: queryKeys.mosques(filters as Record<string, unknown>),
-    queryFn: () => fetchMosques(filters),
+  // Filtre değişince ilk sayfaya dön.
+  useEffect(() => {
+    setPage(1);
+  }, [filters.query, filters.sort, filters.venueType, filters.placeType, filters.maxRating]);
+
+  const { data, isLoading, isFetching } = useQuery({
+    queryKey: queryKeys.mosques({ ...filters, page } as Record<string, unknown>),
+    queryFn: () => fetchMosquesPage(filters, page, PAGE_SIZE),
+    placeholderData: keepPreviousData,
   });
+
+  const items = data?.items ?? [];
+  const total = data?.total ?? 0;
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   useSeo({
     title: 'Mescidler',
@@ -68,7 +82,7 @@ export function MosquesListPage() {
 
       <div className="mb-4 flex items-center justify-between">
         <p className="text-sm font-medium text-navy-600">
-          {isLoading ? 'Yükleniyor...' : `${data?.length ?? 0} sonuç`}
+          {isLoading ? 'Yükleniyor...' : `${total} sonuç`}
         </p>
         <ButtonLink to="/map" variant="ghost" size="sm">
           Haritada gör →
@@ -77,22 +91,38 @@ export function MosquesListPage() {
 
       {isLoading ? (
         <GridSkeleton count={6} />
-      ) : !data || data.length === 0 ? (
+      ) : items.length === 0 ? (
         <EmptyState
           icon={Building2}
           title="Kriterlere uyan mescid yok"
           description="Arama terimini ya da filtreleri değiştirmeyi deneyin."
         />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {data.map((mosque) => (
-            <MosqueCard
-              key={mosque.id}
-              mosque={mosque}
-              emphasis={mosque.ratings.overall <= 2.8 ? 'warning' : 'default'}
-            />
-          ))}
-        </div>
+        <>
+          <div
+            className={
+              'grid gap-4 transition-opacity sm:grid-cols-2 lg:grid-cols-3' +
+              (isFetching ? ' opacity-60' : '')
+            }
+          >
+            {items.map((mosque) => (
+              <MosqueCard
+                key={mosque.id}
+                mosque={mosque}
+                emphasis={mosque.ratings.overall <= 2.8 ? 'warning' : 'default'}
+              />
+            ))}
+          </div>
+          <Pagination
+            page={page}
+            pageCount={pageCount}
+            onChange={(next) => {
+              setPage(next);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="mt-8"
+          />
+        </>
       )}
     </div>
   );
