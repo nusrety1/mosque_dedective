@@ -1,11 +1,19 @@
-import { useRef, useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ImagePlus, Loader2, Trash2, X } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Field, Input, Select, Textarea } from '@/components/ui/Field';
-import { updateAdminMosque, type AdminMosqueDraft } from '@/lib/api';
+import {
+  deleteOutreachContact,
+  fetchOutreachContacts,
+  updateAdminMosque,
+  upsertOutreachContact,
+  type AdminMosqueDraft,
+  type OutreachOrgType,
+} from '@/lib/api';
 import { queryKeys } from '@/lib/queryKeys';
+import { TR_PROVINCES } from '@/data/provinces';
 import {
   isAcceptedPhotoType,
   MAX_PHOTO_BYTES,
@@ -16,6 +24,20 @@ import type { Mosque, MosqueAmenity, MosqueStatus, PlaceType, VenueType } from '
 
 const AMENITY_OPTIONS = Object.keys(AMENITY_LABELS) as MosqueAmenity[];
 const MAX_PHOTOS = 8;
+
+/** Sorumlu kuruluş türünü mekânın bulunduğu yere göre tahmin eder. */
+function orgTypeFor(venueType: VenueType): OutreachOrgType {
+  switch (venueType) {
+    case 'mall':
+      return 'mall';
+    case 'hospital':
+      return 'hospital';
+    case 'university':
+      return 'university';
+    default:
+      return 'other';
+  }
+}
 
 interface PhotoDraft {
   id: string;
@@ -41,6 +63,8 @@ export function AdminMosqueFormModal({ mosque, open, onClose }: AdminMosqueFormM
   const [city, setCity] = useState(mosque.address.city);
   const [district, setDistrict] = useState(mosque.address.district);
   const [street, setStreet] = useState(mosque.address.street);
+  const [muftiCity, setMuftiCity] = useState(mosque.muftiCity ?? '');
+  const [contactEmail, setContactEmail] = useState('');
   const [description, setDescription] = useState(mosque.description);
   const [directions, setDirections] = useState(mosque.directions);
   const [capacity, setCapacity] = useState(String(mosque.capacity));
@@ -53,11 +77,51 @@ export function AdminMosqueFormModal({ mosque, open, onClose }: AdminMosqueFormM
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Cami olmayan mekânlarda (mescid, namaz odası) müftülük yerine mekâna özel
+  // bir sorumlu kuruluş adresi girilebilir.
+  const showContactEmail = placeType !== 'mosque';
+
+  const { data: contacts } = useQuery({
+    queryKey: queryKeys.adminOutreachContacts,
+    queryFn: fetchOutreachContacts,
+    enabled: open,
+  });
+
+  const venueContact =
+    contacts?.find((contact) => contact.scope === 'venue' && contact.mosqueId === mosque.id) ?? null;
+
+  // Mevcut sorumlu kuruluş adresi yüklendiğinde forma yansıt.
+  useEffect(() => {
+    setContactEmail(venueContact?.email ?? '');
+  }, [venueContact?.id]);
+
   const mutation = useMutation({
-    mutationFn: (draft: AdminMosqueDraft) => updateAdminMosque(mosque.id, draft),
+    mutationFn: async (input: { draft: AdminMosqueDraft; contactEmail: string }) => {
+      await updateAdminMosque(mosque.id, input.draft);
+      // Sorumlu kuruluş adresi: girilirse bu mekân için müftülük yerine geçer.
+      if (showContactEmail) {
+        const email = input.contactEmail.trim();
+        if (email) {
+          await upsertOutreachContact({
+            id: venueContact?.id,
+            scope: 'venue',
+            orgType: orgTypeFor(input.draft.venueType),
+            email,
+            mosqueId: mosque.id,
+            label: input.draft.name,
+            verified: true,
+            active: true,
+          });
+        } else if (venueContact) {
+          await deleteOutreachContact(venueContact.id);
+        }
+      }
+    },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['admin', 'mosques'] });
       void queryClient.invalidateQueries({ queryKey: queryKeys.adminStats });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.adminOutreachContacts });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.adminOutreachStats });
       onClose();
     },
     onError: (cause) => setError(cause instanceof Error ? cause.message : 'Kaydedilemedi.'),
@@ -105,6 +169,14 @@ export function AdminMosqueFormModal({ mosque, open, onClose }: AdminMosqueFormM
       setError('Mescid adı en az 3 karakter olmalı.');
       return;
     }
+    if (
+      showContactEmail &&
+      contactEmail.trim() &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail.trim())
+    ) {
+      setError('Geçerli bir e-posta adresi girin.');
+      return;
+    }
     setError(null);
     try {
       let uploaded: string[] = [];
@@ -114,21 +186,25 @@ export function AdminMosqueFormModal({ mosque, open, onClose }: AdminMosqueFormM
         setUploading(false);
       }
       mutation.mutate({
-        name: name.trim(),
-        placeType,
-        venueType,
-        status,
-        city: city.trim(),
-        district: district.trim(),
-        street: street.trim(),
-        description: description.trim(),
-        directions: directions.trim(),
-        amenities,
-        photos: [...photos, ...uploaded],
-        capacity: Number(capacity) || 0,
-        verified,
-        lat: Number(lat),
-        lng: Number(lng),
+        draft: {
+          name: name.trim(),
+          placeType,
+          venueType,
+          status,
+          city: city.trim(),
+          district: district.trim(),
+          street: street.trim(),
+          muftiCity,
+          description: description.trim(),
+          directions: directions.trim(),
+          amenities,
+          photos: [...photos, ...uploaded],
+          capacity: Number(capacity) || 0,
+          verified,
+          lat: Number(lat),
+          lng: Number(lng),
+        },
+        contactEmail,
       });
     } catch (cause) {
       setUploading(false);
@@ -184,6 +260,30 @@ export function AdminMosqueFormModal({ mosque, open, onClose }: AdminMosqueFormM
           <Field label="İlçe">
             <Input value={district} onChange={(event) => setDistrict(event.target.value)} />
           </Field>
+          <Field label="Müftülük (İl)" hint="Boş bırakılırsa şehre göre otomatik eşleşir.">
+            <Select value={muftiCity} onChange={(event) => setMuftiCity(event.target.value)}>
+              <option value="">Şehre göre otomatik</option>
+              {TR_PROVINCES.map((province) => (
+                <option key={province} value={province}>
+                  {province}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          {showContactEmail ? (
+            <Field
+              label="Sorumlu kuruluş e-postası"
+              hint="AVM yönetimi, mescid derneği/vakfı gibi sorumlu kuruluşun adresi. Girilirse bu mekân için müftülük yerine bu adrese gönderilir."
+            >
+              <Input
+                type="email"
+                value={contactEmail}
+                onChange={(event) => setContactEmail(event.target.value)}
+                placeholder="ornek@kurum.com"
+                inputMode="email"
+              />
+            </Field>
+          ) : null}
           <Field label="Mahalle / Sokak" className="sm:col-span-2">
             <Input value={street} onChange={(event) => setStreet(event.target.value)} />
           </Field>

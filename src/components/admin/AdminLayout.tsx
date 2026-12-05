@@ -1,5 +1,5 @@
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
-import { Building2, ChartColumn, LogOut, MessageSquareWarning, ShieldAlert, Users } from 'lucide-react';
+import { Building2, ChartColumn, LogOut, Megaphone, MessageSquareWarning, ShieldAlert, Users } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { Button, ButtonLink, buttonStyles } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -11,6 +11,7 @@ const ADMIN_NAV = [
   { to: '/admin/mosques', label: 'Mescidler', icon: Building2, end: false },
   { to: '/admin/users', label: 'Kullanıcılar', icon: Users, end: false },
   { to: '/admin/moderation', label: 'Moderasyon', icon: MessageSquareWarning, end: false },
+  { to: '/admin/outreach', label: 'Aksiyon', icon: Megaphone, end: false },
 ] as const;
 
 /** Yönetici ekranlarının kabuğu + erişim koruması. Yalnızca 'admin' rolü geçebilir. */
