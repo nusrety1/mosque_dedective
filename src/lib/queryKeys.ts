@@ -1,6 +1,8 @@
 export const queryKeys = {
   home: ['home'] as const,
   mosques: (filters?: Record<string, unknown>) => ['mosques', filters ?? {}] as const,
+  mapMosques: (viewport: unknown, filters?: Record<string, unknown>) =>
+    ['map-mosques', viewport ?? null, filters ?? {}] as const,
   mosque: (slug: string) => ['mosque', slug] as const,
   reviews: (mosqueId: string) => ['reviews', mosqueId] as const,
   suggestions: (mosqueId: string) => ['suggestions', mosqueId] as const,

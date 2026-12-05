@@ -18,19 +18,29 @@ export function Stars({ value, size = 'md', className }: StarsProps) {
   const percent = Math.max(0, Math.min(100, (value / 5) * 100));
   return (
     <div
-      className={cn('relative inline-flex', className)}
+      className={cn('relative inline-flex shrink-0', className)}
       role="img"
       aria-label={`5 üzerinden ${value.toFixed(1)} puan`}
     >
-      <div className="flex gap-0.5 text-navy-200">
+      <div className="flex shrink-0 gap-0.5 text-navy-200">
         {[0, 1, 2, 3, 4].map((index) => (
-          <Star key={index} className={SIZES[size]} fill="currentColor" strokeWidth={0} />
+          <Star
+            key={index}
+            className={cn(SIZES[size], 'shrink-0')}
+            fill="currentColor"
+            strokeWidth={0}
+          />
         ))}
       </div>
-      <div className="absolute inset-0 overflow-hidden" style={{ width: `${percent}%` }}>
-        <div className="flex gap-0.5 text-amber-400">
+      <div className="absolute inset-y-0 left-0 overflow-hidden" style={{ width: `${percent}%` }}>
+        <div className="flex w-max gap-0.5 text-amber-400">
           {[0, 1, 2, 3, 4].map((index) => (
-            <Star key={index} className={SIZES[size]} fill="currentColor" strokeWidth={0} />
+            <Star
+              key={index}
+              className={cn(SIZES[size], 'shrink-0')}
+              fill="currentColor"
+              strokeWidth={0}
+            />
           ))}
         </div>
       </div>

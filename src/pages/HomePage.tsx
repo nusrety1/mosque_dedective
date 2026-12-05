@@ -101,7 +101,7 @@ export function HomePage() {
           {data ? (
             <dl className="mt-10 grid max-w-2xl grid-cols-2 gap-3 sm:grid-cols-4">
               {[
-                { label: 'Kayıtlı mescid', value: formatNumber(data.totals.mosques) },
+                { label: 'Kayıtlı Mescid/Camii', value: formatNumber(data.totals.mosques) },
                 { label: 'Toplam yorum', value: formatNumber(data.totals.reviews) },
                 { label: 'Öneri', value: formatNumber(data.totals.suggestions) },
                 { label: 'Bekleyen talep', value: formatNumber(data.totals.openSuggestions) },

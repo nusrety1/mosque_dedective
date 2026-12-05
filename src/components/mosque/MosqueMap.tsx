@@ -4,6 +4,7 @@ import { Loader2, LocateFixed } from 'lucide-react';
 import { MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents, CircleMarker } from 'react-leaflet';
 import { Link } from 'react-router-dom';
 import { cn, formatRating, PLACE_TYPE_LABELS, scoreTone, TONE_BG } from '@/lib/format';
+import type { MapViewport } from '@/lib/api';
 import type { PlaceType } from '@/types';
 import type { MosqueCardData } from '@/components/mosque/MosqueCard';
 
@@ -208,6 +209,96 @@ function BoundsFitter({ points }: { points: Array<{ lat: number; lng: number }> 
   return null;
 }
 
+/** Sunucu tarafı küme özeti (map_mosques RPC'sinden gelir). */
+interface ServerCluster {
+  lat: number;
+  lng: number;
+  count: number;
+}
+
+/**
+ * Sunucudan gelen işaretçileri çizer: tekil mescidler pin, kümeler yuvarlak
+ * sayaç rozeti olarak gösterilir. Küme tıklanınca yakınlaştırılır; yeni
+ * görünür alan `map_mosques` tarafından tekrar sorgulanır.
+ */
+function ServerMarkers({
+  mosques,
+  clusters,
+  activeId,
+  onMarkerClick,
+}: {
+  mosques: MosqueCardData[];
+  clusters: ServerCluster[];
+  activeId?: string | null;
+  onMarkerClick?: (id: string) => void;
+}) {
+  const map = useMap();
+  return (
+    <>
+      {clusters.map((cluster, index) => (
+        <Marker
+          key={`cluster-${index}`}
+          position={[cluster.lat, cluster.lng]}
+          icon={createClusterIcon(cluster.count)}
+          eventHandlers={{
+            click: () => map.flyTo([cluster.lat, cluster.lng], Math.min(map.getZoom() + 2, 18)),
+          }}
+        >
+          <Popup>
+            <div className="text-xs font-semibold text-navy-700">
+              {cluster.count} mescid — yakınlaştırmak için tıkla
+            </div>
+          </Popup>
+        </Marker>
+      ))}
+      {mosques.map((mosque) => (
+        <Marker
+          key={mosque.id}
+          position={[mosque.point.lat, mosque.point.lng]}
+          icon={createPin(
+            mosque.placeType,
+            TONE_COLOR[scoreTone(mosque.ratings.overall)],
+            activeId === mosque.id,
+          )}
+          eventHandlers={{ click: () => onMarkerClick?.(mosque.id) }}
+        >
+          <Popup>
+            <MosquePopup mosque={mosque} />
+          </Popup>
+        </Marker>
+      ))}
+    </>
+  );
+}
+
+/**
+ * Harita hareket ettiğinde görünür alanı (bbox) ve yakınlaştırma seviyesini
+ * yukarı bildirir; böylece yalnızca ekrandaki kayıtlar sorgulanır.
+ */
+function ViewportReporter({ onChange }: { onChange: (viewport: MapViewport) => void }) {
+  const map = useMap();
+  useEffect(() => {
+    const emit = () => {
+      const bounds = map.getBounds();
+      onChange({
+        minLat: bounds.getSouth(),
+        minLng: bounds.getWest(),
+        maxLat: bounds.getNorth(),
+        maxLng: bounds.getEast(),
+        zoom: map.getZoom(),
+      });
+    };
+    emit();
+    map.on('moveend', emit);
+    map.on('zoomend', emit);
+    return () => {
+      map.off('moveend', emit);
+      map.off('zoomend', emit);
+    };
+  }, [map, onChange]);
+  return null;
+}
+
 function FocusOnActive({
   mosques,
   activeId,
@@ -351,6 +442,13 @@ interface MosqueMapProps {
    * false verilir; buton yine çalışır.
    */
   autoRecenter?: boolean;
+  /**
+   * Sunucu tarafında hesaplanan kümeler. Verildiğinde istemci tarafı kümeleme
+   * devre dışı kalır ve `mosques` doğrudan tekil pin olarak çizilir.
+   */
+  clusters?: ServerCluster[];
+  /** Harita hareket ettiğinde görünür alan (bbox) + zoom bildirilir. */
+  onViewportChange?: (viewport: MapViewport) => void;
   className?: string;
 }
 
@@ -365,6 +463,8 @@ export function MosqueMap({
   onLocate,
   locating = false,
   autoRecenter = true,
+  clusters,
+  onViewportChange,
   className,
 }: MosqueMapProps) {
   const [locateTrack, setLocateTrack] = useState(0);
@@ -394,6 +494,7 @@ export function MosqueMap({
         {fitBounds && !userLocation && !activeId ? <BoundsFitter points={points} /> : null}
         <RecenterOnUser location={userLocation} track={locateTrack} auto={autoRecenter} />
         <FocusOnActive mosques={mosques} activeId={activeId} />
+        {onViewportChange ? <ViewportReporter onChange={onViewportChange} /> : null}
         <LocateButton
           center={userLocation ?? center}
           onLocate={() => {
@@ -403,11 +504,20 @@ export function MosqueMap({
           locating={locating}
         />
 
-        <ClusteredMarkers
-          mosques={clusterInput}
-          activeId={activeId}
-          onMarkerClick={onMarkerClick}
-        />
+        {clusters !== undefined ? (
+          <ServerMarkers
+            mosques={clusterInput}
+            clusters={clusters}
+            activeId={activeId}
+            onMarkerClick={onMarkerClick}
+          />
+        ) : (
+          <ClusteredMarkers
+            mosques={clusterInput}
+            activeId={activeId}
+            onMarkerClick={onMarkerClick}
+          />
+        )}
 
         {activeMosque ? (
           <Marker

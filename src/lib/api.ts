@@ -32,6 +32,31 @@ export interface Page<T> {
   total: number;
 }
 
+/** Haritanın görünür alanı (bounding box) ve yakınlaştırma seviyesi. */
+export interface MapViewport {
+  minLat: number;
+  minLng: number;
+  maxLat: number;
+  maxLng: number;
+  zoom: number;
+}
+
+/** Aynı ızgara hücresine düşen mescidlerin özeti. */
+export interface MapCluster {
+  type: 'cluster';
+  lat: number;
+  lng: number;
+  count: number;
+}
+
+/** Tek başına gösterilen mescid işaretçisi. */
+export interface MapMosqueMarker {
+  type: 'mosque';
+  mosque: NearbyMosque;
+}
+
+export type MapMarker = MapMosqueMarker | MapCluster;
+
 export interface HomeSummary {
   nearby: NearbyMosque[];
   worst: Mosque[];
@@ -176,6 +201,32 @@ async function sbCountMosques(filters: MosqueFilters = {}): Promise<number> {
     p_max_rating: typeof maxRating === 'number' ? maxRating : null,
   });
   return unwrap<number>(data, error);
+}
+
+/**
+ * Görünür alandaki (bbox) mescidleri ızgara kümeleriyle getirir. Tek kayıtlı
+ * hücreler tekil işaretçi, çok kayıtlı hücreler küme olarak döner.
+ */
+async function sbFetchMapMosques(
+  viewport: MapViewport,
+  filters: MosqueFilters = {},
+  origin: { lat: number; lng: number } = DEFAULT_LOCATION,
+): Promise<MapMarker[]> {
+  const { query, venueType = 'all', placeType = 'all', maxRating } = filters;
+  const { data, error } = await supabase.rpc('map_mosques', {
+    p_min_lat: viewport.minLat,
+    p_min_lng: viewport.minLng,
+    p_max_lat: viewport.maxLat,
+    p_max_lng: viewport.maxLng,
+    p_lat: origin.lat,
+    p_lng: origin.lng,
+    p_zoom: Math.round(viewport.zoom),
+    p_query: query?.trim() ? query.trim() : null,
+    p_venue: venueType !== 'all' ? venueType : null,
+    p_place: placeType !== 'all' ? placeType : null,
+    p_max_rating: typeof maxRating === 'number' ? maxRating : null,
+  });
+  return unwrap<MapMarker[]>(data, error);
 }
 
 async function sbFetchMosqueBySlug(slug: string): Promise<NearbyMosque | null> {
@@ -396,6 +447,14 @@ export async function fetchMosques(
   origin?: { lat: number; lng: number },
 ): Promise<NearbyMosque[]> {
   return sbFetchMosques(filters, undefined, 0, origin);
+}
+
+export async function fetchMapMosques(
+  viewport: MapViewport,
+  filters: MosqueFilters = {},
+  origin?: { lat: number; lng: number },
+): Promise<MapMarker[]> {
+  return sbFetchMapMosques(viewport, filters, origin);
 }
 
 export async function fetchMosquesPage(
