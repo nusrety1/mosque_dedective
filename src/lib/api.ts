@@ -83,6 +83,8 @@ export interface ReviewDraft {
   ratings: ReviewRatings;
   comment: string;
   photos: string[];
+  /** İsim gerçek haliyle görünsün mü? Varsayılan: false (maskeli). */
+  showName: boolean;
 }
 
 export interface SuggestionDraft {
@@ -90,6 +92,8 @@ export interface SuggestionDraft {
   type: Suggestion['type'];
   title: string;
   body: string;
+  /** İsim gerçek haliyle görünsün mü? Varsayılan: false (maskeli). */
+  showName: boolean;
 }
 
 export interface NewMosqueDraft {
@@ -424,6 +428,7 @@ async function sbSubmitReview(draft: ReviewDraft): Promise<Review> {
     p_accessibility: draft.ratings.accessibility,
     p_comment: draft.comment,
     p_photos: draft.photos,
+    p_show_name: draft.showName,
   });
   return unwrap<Review>(data, error);
 }
@@ -434,6 +439,7 @@ async function sbSubmitSuggestion(draft: SuggestionDraft): Promise<Suggestion> {
     p_type: draft.type,
     p_title: draft.title,
     p_body: draft.body,
+    p_show_name: draft.showName,
   });
   return unwrap<Suggestion>(data, error);
 }

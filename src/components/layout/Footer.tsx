@@ -59,7 +59,7 @@ export function Footer() {
         </div>
       </div>
 
-      <div className="border-t border-navy-100 py-4">
+      <div className="border-t border-navy-100 pt-4 pb-28 lg:pb-4">
         <div className="container-app flex flex-col items-center justify-between gap-2 sm:flex-row">
           <p className="text-center text-xs text-navy-400">
             © {new Date().getFullYear()} Mescid Dedektifi · Topluluk katkısıyla geliştiriliyor

@@ -58,6 +58,7 @@ export function ReviewFormModal({
   const inputRef = useRef<HTMLInputElement>(null);
   const [scores, setScores] = useState<Record<CriterionKey, number>>(EMPTY_SCORES);
   const [comment, setComment] = useState('');
+  const [showName, setShowName] = useState(false);
   const [photos, setPhotos] = useState<PhotoDraft[]>([]);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -85,6 +86,7 @@ export function ReviewFormModal({
   const reset = () => {
     setScores(EMPTY_SCORES);
     setComment('');
+    setShowName(false);
     clearPhotos();
     setUploading(false);
     setError(null);
@@ -152,6 +154,7 @@ export function ReviewFormModal({
         ratings: { overall, cleanliness: scores.cleanliness, accessibility: scores.accessibility },
         comment: comment.trim(),
         photos: photoUrls,
+        showName,
       });
     } catch (caught) {
       setUploading(false);
@@ -257,6 +260,21 @@ export function ReviewFormModal({
             }}
           />
         </div>
+
+        <label className="flex items-start gap-2.5 rounded-2xl border border-navy-100 bg-white px-4 py-3 text-sm text-navy-700">
+          <input
+            type="checkbox"
+            checked={showName}
+            onChange={(event) => setShowName(event.target.checked)}
+            className="mt-0.5 h-4 w-4 rounded border-navy-300"
+          />
+          <span>
+            <span className="font-semibold text-navy-800">İsmim görünsün</span>
+            <span className="mt-0.5 block text-xs text-navy-500">
+              İşaretlemezsen ismin maskelenir (örn. N**** Y****); diğer kullanıcılar gerçek adını göremez.
+            </span>
+          </span>
+        </label>
 
         {error ? <p className="text-sm font-medium text-rose-600">{error}</p> : null}
 

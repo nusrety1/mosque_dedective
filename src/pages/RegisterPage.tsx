@@ -6,6 +6,7 @@ import { Button, ButtonLink } from '@/components/ui/Button';
 import { Field, Input } from '@/components/ui/Field';
 import { Logo } from '@/components/layout/Header';
 import { useSeo } from '@/hooks/useSeo';
+import { TR_PROVINCES } from '@/data/provinces';
 import { cn } from '@/lib/format';
 
 const INTERESTS = [
@@ -19,7 +20,6 @@ const INTERESTS = [
   'Temizlik denetimi',
 ];
 
-const CITIES = ['İstanbul', 'Ankara', 'İzmir', 'Bursa', 'Antalya', 'Kocaeli', 'Konya', 'Adana'];
 const STEPS = ['Hesap', 'İlgi alanları', 'Tercihler'];
 
 export function RegisterPage() {
@@ -221,7 +221,7 @@ export function RegisterPage() {
                   onChange={(event) => setCity(event.target.value)}
                   className="focus-ring w-full cursor-pointer rounded-xl border border-navy-200 bg-white px-3.5 py-2.5 text-sm text-navy-900"
                 >
-                  {CITIES.map((item) => (
+                  {TR_PROVINCES.map((item) => (
                     <option key={item} value={item}>
                       {item}
                     </option>

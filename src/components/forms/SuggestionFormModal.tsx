@@ -27,6 +27,7 @@ export function SuggestionFormModal({
   const [type, setType] = useState<SuggestionType>('cleaning');
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
+  const [showName, setShowName] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const mutation = useMutation({
@@ -36,6 +37,7 @@ export function SuggestionFormModal({
       setType('cleaning');
       setTitle('');
       setBody('');
+      setShowName(false);
       setError(null);
       onClose();
     },
@@ -51,7 +53,7 @@ export function SuggestionFormModal({
       return;
     }
     setError(null);
-    mutation.mutate({ mosqueId, type, title: title.trim(), body: body.trim() });
+    mutation.mutate({ mosqueId, type, title: title.trim(), body: body.trim(), showName });
   };
 
   return (
@@ -82,6 +84,21 @@ export function SuggestionFormModal({
             placeholder="Örn. Musluklardan biri akıyor, zemin sürekli ıslak. Acil onarım gerekiyor."
           />
         </Field>
+
+        <label className="flex items-start gap-2.5 rounded-2xl border border-navy-100 bg-white px-4 py-3 text-sm text-navy-700">
+          <input
+            type="checkbox"
+            checked={showName}
+            onChange={(event) => setShowName(event.target.checked)}
+            className="mt-0.5 h-4 w-4 rounded border-navy-300"
+          />
+          <span>
+            <span className="font-semibold text-navy-800">İsmim görünsün</span>
+            <span className="mt-0.5 block text-xs text-navy-500">
+              İşaretlemezsen ismin maskelenir (örn. N**** Y****); diğer kullanıcılar gerçek adını göremez.
+            </span>
+          </span>
+        </label>
 
         {error ? <p className="text-sm font-medium text-rose-600">{error}</p> : null}
 
