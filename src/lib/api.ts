@@ -150,11 +150,12 @@ async function sbFetchMosques(
   filters: MosqueFilters = {},
   limit?: number,
   offset = 0,
+  origin: { lat: number; lng: number } = DEFAULT_LOCATION,
 ): Promise<NearbyMosque[]> {
   const { query, venueType = 'all', placeType = 'all', maxRating, sort = 'distance_asc' } = filters;
   const { data, error } = await supabase.rpc('search_mosques', {
-    p_lat: DEFAULT_LOCATION.lat,
-    p_lng: DEFAULT_LOCATION.lng,
+    p_lat: origin.lat,
+    p_lng: origin.lng,
     p_query: query?.trim() ? query.trim() : null,
     p_venue: venueType !== 'all' ? venueType : null,
     p_place: placeType !== 'all' ? placeType : null,
@@ -390,8 +391,11 @@ async function sbSetUserRole(id: string, role: UserRole): Promise<void> {
 /* Genel API                                                           */
 /* ------------------------------------------------------------------ */
 
-export async function fetchMosques(filters: MosqueFilters = {}): Promise<NearbyMosque[]> {
-  return sbFetchMosques(filters);
+export async function fetchMosques(
+  filters: MosqueFilters = {},
+  origin?: { lat: number; lng: number },
+): Promise<NearbyMosque[]> {
+  return sbFetchMosques(filters, undefined, 0, origin);
 }
 
 export async function fetchMosquesPage(

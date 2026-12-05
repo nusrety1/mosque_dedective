@@ -19,6 +19,7 @@ import {
 import { fetchMosqueBySlug, fetchMosqueReviews, fetchMosqueSuggestions } from '@/lib/api';
 import { queryKeys } from '@/lib/queryKeys';
 import { useSeo } from '@/hooks/useSeo';
+import { useGeolocation } from '@/hooks/useGeolocation';
 import {
   buildBreadcrumbJsonLd,
   buildMosqueJsonLd,
@@ -55,6 +56,7 @@ type TabValue = 'overview' | 'reviews' | 'suggestions' | 'location';
 export function MosqueDetailPage() {
   const { slug = '' } = useParams();
   const queryClient = useQueryClient();
+  const { coords: userCoords, status: locationStatus, locate } = useGeolocation();
   const [tab, setTab] = useState<TabValue>('overview');
   const [activePhoto, setActivePhoto] = useState(0);
   const [reviewModal, setReviewModal] = useState(false);
@@ -475,7 +477,16 @@ export function MosqueDetailPage() {
 
         {tab === 'location' ? (
           <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-            <MosqueMap mosques={[mosque]} center={mosque.point} zoom={16} className="h-[420px] w-full" />
+            <MosqueMap
+              mosques={[mosque]}
+              center={mosque.point}
+              userLocation={locationStatus === 'granted' ? userCoords : null}
+              zoom={16}
+              onLocate={locate}
+              locating={locationStatus === 'locating'}
+              autoRecenter={false}
+              className="h-[420px] w-full"
+            />
             <div className="card space-y-4 p-5">
               <div>
                 <h3 className="text-base font-bold text-navy-950">Adres</h3>

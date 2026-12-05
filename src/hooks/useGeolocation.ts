@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { DEFAULT_LOCATION } from '@/data/users';
 
 export interface Coords {
@@ -11,13 +11,14 @@ export type GeolocationStatus = 'idle' | 'locating' | 'granted' | 'denied' | 'un
 
 /**
  * Tarayıcı konumunu dener, izin verilmezse varsayılan konuma düşer.
+ * `locate()` ile konum isteği manuel olarak tekrar tetiklenebilir
+ * (haritadaki "konumuma git" butonu bunu kullanır).
  */
 export function useGeolocation({ enabled = true }: { enabled?: boolean } = {}) {
   const [coords, setCoords] = useState<Coords>(DEFAULT_LOCATION);
   const [status, setStatus] = useState<GeolocationStatus>('idle');
 
-  useEffect(() => {
-    if (!enabled) return;
+  const locate = useCallback(() => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       setStatus('unsupported');
       return;
@@ -36,9 +37,14 @@ export function useGeolocation({ enabled = true }: { enabled?: boolean } = {}) {
         setCoords(DEFAULT_LOCATION);
         setStatus('denied');
       },
-      { timeout: 5000, maximumAge: 300_000 },
+      { timeout: 8000, maximumAge: 300_000 },
     );
   }, []);
 
-  return { coords, status };
+  useEffect(() => {
+    if (!enabled) return;
+    locate();
+  }, [enabled, locate]);
+
+  return { coords, status, locate };
 }

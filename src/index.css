@@ -113,9 +113,36 @@
 }
 
 .mosque-pin > span {
+  display: grid;
+  place-items: center;
   transform: rotate(-45deg);
-  font-size: 15px;
+  color: #fff;
   line-height: 1;
+}
+
+.mosque-pin > span svg {
+  width: 16px;
+  height: 16px;
+}
+
+.mosque-pin-wrapper,
+.mosque-cluster-wrapper {
+  background: transparent;
+  border: 0;
+}
+
+/* Küme (cluster) işaretçisi */
+.mosque-cluster {
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: radial-gradient(circle at 32% 30%, #3b82f6, #1e3a8a);
+  color: #fff;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  border: 2.5px solid #fff;
+  box-shadow: 0 6px 16px -4px rgb(14 23 42 / 0.5);
+  cursor: pointer;
 }
 
 .no-scrollbar::-webkit-scrollbar {

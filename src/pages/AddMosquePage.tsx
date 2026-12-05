@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import L from 'leaflet';
 import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet';
-import { CheckCircle2, Info, Loader2, MapPin, Plus } from 'lucide-react';
+import { CheckCircle2, Info, Loader2, LocateFixed, MapPin, Plus } from 'lucide-react';
 import { submitMosque } from '@/lib/api';
 import { forwardGeocode, reverseGeocode } from '@/lib/geocode';
 import { useGeolocation } from '@/hooks/useGeolocation';
@@ -60,15 +60,54 @@ function RecenterOnToken({ point, token }: { point: Point; token: number }) {
   return null;
 }
 
+/** Konumu yeniden isteyen "konumumu bul" butonu (harita içi kontrol). */
+function LocateControl({
+  onLocate,
+  locating,
+}: {
+  onLocate?: () => void;
+  locating?: boolean;
+}) {
+  const map = useMap();
+  const ref = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    L.DomEvent.disableClickPropagation(el);
+    L.DomEvent.disableScrollPropagation(el);
+  }, []);
+
+  return (
+    <button
+      ref={ref}
+      type="button"
+      onClick={() => {
+        onLocate?.();
+        map.closePopup();
+      }}
+      aria-label="Konumumu bul"
+      title="Konumumu bul"
+      className="focus-ring absolute right-2 top-2 z-[500] grid h-8 w-8 place-items-center rounded-lg border border-navy-100 bg-white text-navy-700 shadow-soft transition-colors hover:bg-navy-50"
+    >
+      {locating ? <Loader2 className="h-4 w-4 animate-spin" /> : <LocateFixed className="h-4 w-4" />}
+    </button>
+  );
+}
+
 function LocationPicker({
   point,
   onPick,
   focusToken,
+  onLocate,
+  locating,
   className,
 }: {
   point: Point;
   onPick: (point: Point) => void;
   focusToken: number;
+  onLocate?: () => void;
+  locating?: boolean;
   className?: string;
 }) {
   return (
@@ -84,6 +123,7 @@ function LocationPicker({
       <TileLayer url={PICK_TILE_URL} attribution={PICK_ATTRIBUTION} />
       <PickHandler onPick={onPick} />
       <RecenterOnToken point={point} token={focusToken} />
+      <LocateControl onLocate={onLocate} locating={locating} />
       <Marker
         position={[point.lat, point.lng]}
         icon={PICK_PIN_ICON}
@@ -136,14 +176,21 @@ export function AddMosquePage() {
   const [addressStatus, setAddressStatus] = useState<AddressStatus>('idle');
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState<string | null>(null);
-  const { coords, status: locationStatus } = useGeolocation();
+  const { coords, status: locationStatus, locate } = useGeolocation();
 
   const point: Point = picked ?? { lat: coords.lat, lng: coords.lng };
-  const locationReady = locationStatus !== 'idle' && locationStatus !== 'locating';
+
+  // Konum bir kez çözüldükten sonra seçici haritayı açık tut; böylece
+  // "konumumu bul" ile yeniden konum alınırken harita kaybolmaz.
+  const [pickerReady, setPickerReady] = useState(false);
+  useEffect(() => {
+    if (locationStatus !== 'idle' && locationStatus !== 'locating') setPickerReady(true);
+  }, [locationStatus]);
 
   const geocodeTimer = useRef<number | null>(null);
   const geocodeSeq = useRef(0);
   const initializedRef = useRef(false);
+  const pendingLocate = useRef(false);
 
   useEffect(() => {
     return () => {
@@ -208,6 +255,23 @@ export function AddMosquePage() {
     void applyReverseGeocode({ lat: coords.lat, lng: coords.lng });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [locationStatus, coords.lat, coords.lng]);
+
+  // "Konumumu bul" butonuna basıldığında güncel konumu nokta olarak uygula.
+  useEffect(() => {
+    if (!pendingLocate.current) return;
+    if (locationStatus !== 'granted') return;
+    pendingLocate.current = false;
+    const next = { lat: coords.lat, lng: coords.lng };
+    setPicked(next);
+    void applyReverseGeocode(next);
+    setFocusToken((token) => token + 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locationStatus, coords.lat, coords.lng]);
+
+  const handleLocate = () => {
+    pendingLocate.current = true;
+    locate();
+  };
 
   const mutation = useMutation({
     mutationFn: submitMosque,
@@ -342,7 +406,10 @@ export function AddMosquePage() {
               </div>
 
               <div className="space-y-3">
-                <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-start">
+                <span className="block text-sm font-semibold text-navy-800">
+                  Konumu haritada işaretle
+                </span>
+                <div className="grid gap-4 sm:grid-cols-2 sm:items-stretch">
                   <div className="space-y-4">
                     <Field label="Şehir">
                       <Input
@@ -366,29 +433,29 @@ export function AddMosquePage() {
                     </Field>
                   </div>
 
-                  <div className="space-y-2">
-                    <span className="block text-sm font-semibold text-navy-800">
-                      Konumu haritada işaretle
-                    </span>
-                    <div className="mx-auto h-44 w-44 sm:mx-0">
-                      {locationReady ? (
+                  {/* Harita, soldaki üç adres alanının yüksekliğine ve sütun genişliğinin yarısına oturur. */}
+                  <div className="relative min-h-[13rem]">
+                    {pickerReady ? (
+                      <div className="absolute inset-0">
                         <LocationPicker
                           point={point}
                           onPick={handlePick}
                           focusToken={focusToken}
+                          onLocate={handleLocate}
+                          locating={locationStatus === 'locating'}
                           className="h-full w-full"
                         />
-                      ) : (
-                        <div className="grid h-full w-full place-items-center rounded-2xl border border-dashed border-navy-200 bg-navy-50 text-center text-xs text-navy-500">
-                          Konum alınıyor...
-                        </div>
-                      )}
-                    </div>
-                    <p className="flex items-center gap-1.5 font-mono text-[11px] text-navy-400">
-                      <MapPin className="h-3.5 w-3.5" />
+                      </div>
+                    ) : (
+                      <div className="absolute inset-0 grid place-items-center rounded-2xl border border-dashed border-navy-200 bg-navy-50 text-center text-xs text-navy-500">
+                        Konum alınıyor...
+                      </div>
+                    )}
+                    <span className="pointer-events-none absolute bottom-2 left-2 z-[1000] inline-flex items-center gap-1 rounded-md bg-white/90 px-2 py-0.5 font-mono text-[10px] text-navy-600 shadow-soft">
+                      <MapPin className="h-3 w-3" />
                       {point.lat.toFixed(5)}, {point.lng.toFixed(5)}
-                      {picked ? null : ' (mevcut konumunuz)'}
-                    </p>
+                      {picked ? null : ' (konumunuz)'}
+                    </span>
                   </div>
                 </div>
                 <p
