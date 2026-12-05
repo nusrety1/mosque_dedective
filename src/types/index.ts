@@ -58,6 +58,8 @@ export interface Mosque {
   status: MosqueStatus;
   point: GeoPoint;
   address: MosqueAddress;
+  /** Mekânın bağlı olduğu il müftülüğü (il adı). Boşsa şehre göre otomatik eşleşir. */
+  muftiCity?: string | null;
   description: string;
   /** "Nerede aramalı / nasıl bulunur" tarifi. */
   directions: string;

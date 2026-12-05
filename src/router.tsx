@@ -77,6 +77,12 @@ export const router = createBrowserRouter([
           Component: (await import('@/pages/admin/AdminModerationPage')).AdminModerationPage,
         }),
       },
+      {
+        path: 'outreach',
+        lazy: async () => ({
+          Component: (await import('@/pages/admin/AdminOutreachPage')).AdminOutreachPage,
+        }),
+      },
     ],
   },
 ]);

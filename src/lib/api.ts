@@ -140,6 +140,8 @@ export interface AdminMosqueDraft {
   city: string;
   district: string;
   street: string;
+  /** Bağlı olduğu il müftülüğü (boş string = şehre göre otomatik). */
+  muftiCity: string;
   description: string;
   directions: string;
   amenities: MosqueAmenity[];
@@ -157,6 +159,122 @@ export interface AdminReview extends Review {
 export interface AdminSuggestion extends Suggestion {
   mosqueName: string;
 }
+
+/* ------------------------------------------------------------------ */
+/* Aksiyon (outreach) tipleri                                          */
+/* ------------------------------------------------------------------ */
+
+/** Adresin kapsamı: belirli bir mekâna özel mi, il geneli paylaşılan mı? */
+export type OutreachContactScope = 'venue' | 'city';
+
+/** Sorumlu kuruluşun türü (yalnızca etiket; eşleşmeyi kapsam belirler). */
+export type OutreachOrgType = 'mall' | 'mosque' | 'mufti' | 'hospital' | 'university' | 'other';
+
+export interface OutreachContact {
+  id: string;
+  scope: OutreachContactScope;
+  orgType: OutreachOrgType;
+  mosqueId: string | null;
+  mosqueName: string | null;
+  city: string | null;
+  email: string;
+  label: string;
+  verified: boolean;
+  active: boolean;
+  note: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface OutreachContactDraft {
+  id?: string;
+  scope: OutreachContactScope;
+  orgType: OutreachOrgType;
+  email: string;
+  mosqueId?: string | null;
+  city?: string | null;
+  label?: string;
+  verified?: boolean;
+  active?: boolean;
+  note?: string;
+}
+
+export interface OutreachWeeklyStats {
+  reviewCount: number;
+  avgOverall: number;
+  avgCleanliness: number;
+  avgAccessibility: number;
+  comments: { comment: string; overall: number; createdAt: string }[];
+}
+
+export interface OutreachCandidate {
+  mosque: Mosque;
+  weekly: OutreachWeeklyStats;
+  contact: Pick<
+    OutreachContact,
+    'id' | 'scope' | 'orgType' | 'email' | 'label' | 'city' | 'verified'
+  > | null;
+}
+
+export interface OutreachSend {
+  id: string;
+  contactScope: OutreachContactScope;
+  contactOrgType: OutreachOrgType;
+  recipientEmail: string;
+  recipientName: string;
+  city: string | null;
+  subject: string;
+  mosqueCount: number;
+  periodStart: string;
+  periodEnd: string;
+  status: 'queued' | 'sent' | 'failed' | 'skipped';
+  provider: string;
+  providerMessageId: string | null;
+  error: string | null;
+  createdAt: string;
+  sentAt: string | null;
+}
+
+export interface OutreachStats {
+  contacts: number;
+  activeContacts: number;
+  venueContacts: number;
+  cityContacts: number;
+  candidates: number;
+  sentLast7Days: number;
+  failedLast7Days: number;
+}
+
+/** Otomatik e-posta servisinin aç/kapa durumu. */
+export interface OutreachSettings {
+  emailEnabled: boolean;
+  updatedAt: string | null;
+}
+
+export interface OutreachRunResult {
+  dryRun: boolean;
+  periodStart: string;
+  periodEnd: string;
+  minRating: number;
+  periodDays: number;
+  minReviews: number;
+  candidateMosques: number;
+  recipients: number;
+  sent: number;
+  failed: number;
+  skipped: number;
+  withoutContact: string[];
+  results: {
+    email: string;
+    status: string;
+    mosqueCount: number;
+    subject?: string;
+    text?: string;
+    error?: string;
+    messageId?: string;
+  }[];
+}
+
 
 /* ------------------------------------------------------------------ */
 /* Yardımcılar                                                         */
@@ -438,6 +556,74 @@ async function sbSetUserRole(id: string, role: UserRole): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
+/* --- Aksiyon (Supabase) --- */
+
+async function sbFetchOutreachCandidates(minRating: number): Promise<OutreachCandidate[]> {
+  const { data, error } = await supabase.rpc('outreach_candidates', {
+    p_min_rating: minRating,
+  });
+  return unwrap<OutreachCandidate[]>(data, error);
+}
+
+async function sbFetchOutreachContacts(): Promise<OutreachContact[]> {
+  const { data, error } = await supabase.rpc('admin_list_outreach_contacts');
+  return unwrap<OutreachContact[]>(data, error);
+}
+
+async function sbFetchOutreachSends(): Promise<OutreachSend[]> {
+  const { data, error } = await supabase.rpc('outreach_recent_sends', { p_limit: 50 });
+  return unwrap<OutreachSend[]>(data, error);
+}
+
+async function sbFetchOutreachStats(): Promise<OutreachStats> {
+  const { data, error } = await supabase.rpc('admin_outreach_stats');
+  return unwrap<OutreachStats>(data, error);
+}
+
+async function sbFetchOutreachSettings(): Promise<OutreachSettings> {
+  const { data, error } = await supabase.rpc('admin_get_outreach_settings');
+  return unwrap<OutreachSettings>(data, error);
+}
+
+async function sbSetOutreachSettings(emailEnabled: boolean): Promise<OutreachSettings> {
+  const { data, error } = await supabase.rpc('admin_set_outreach_settings', {
+    p_email_enabled: emailEnabled,
+  });
+  return unwrap<OutreachSettings>(data, error);
+}
+
+async function sbUpsertOutreachContact(draft: OutreachContactDraft): Promise<void> {
+  const { error } = await supabase.rpc('admin_upsert_outreach_contact', {
+    p_scope: draft.scope,
+    p_email: draft.email,
+    p_id: draft.id ?? null,
+    p_org_type: draft.orgType,
+    p_mosque_id: draft.mosqueId ?? null,
+    p_city: draft.city ?? null,
+    p_label: draft.label ?? '',
+    p_verified: draft.verified ?? false,
+    p_active: draft.active ?? true,
+    p_note: draft.note ?? '',
+  });
+  if (error) throw new Error(error.message);
+}
+
+async function sbDeleteOutreachContact(id: string): Promise<void> {
+  const { error } = await supabase.rpc('admin_delete_outreach_contact', { p_id: id });
+  if (error) throw new Error(error.message);
+}
+
+async function sbRunOutreach(dryRun: boolean, minRating: number): Promise<OutreachRunResult> {
+  const { data, error } = await supabase.functions.invoke('weekly-outreach', {
+    body: { dryRun, minRating },
+  });
+  if (error) throw new Error(error.message);
+  const payload = data as OutreachRunResult & { error?: string };
+  if (payload?.error) throw new Error(payload.error);
+  return payload;
+}
+
+
 /* ------------------------------------------------------------------ */
 /* Genel API                                                           */
 /* ------------------------------------------------------------------ */
@@ -581,4 +767,44 @@ export async function deleteAdminSuggestion(id: string): Promise<void> {
 
 export async function setUserRole(id: string, role: UserRole): Promise<void> {
   return sbSetUserRole(id, role);
+}
+
+/* ------------------------------------------------------------------ */
+/* Aksiyon (outreach) genel API                                        */
+/* ------------------------------------------------------------------ */
+
+export async function fetchOutreachCandidates(minRating = 3.5): Promise<OutreachCandidate[]> {
+  return sbFetchOutreachCandidates(minRating);
+}
+
+export async function fetchOutreachContacts(): Promise<OutreachContact[]> {
+  return sbFetchOutreachContacts();
+}
+
+export async function fetchOutreachSends(): Promise<OutreachSend[]> {
+  return sbFetchOutreachSends();
+}
+
+export async function fetchOutreachStats(): Promise<OutreachStats> {
+  return sbFetchOutreachStats();
+}
+
+export async function fetchOutreachSettings(): Promise<OutreachSettings> {
+  return sbFetchOutreachSettings();
+}
+
+export async function setOutreachSettings(emailEnabled: boolean): Promise<OutreachSettings> {
+  return sbSetOutreachSettings(emailEnabled);
+}
+
+export async function upsertOutreachContact(draft: OutreachContactDraft): Promise<void> {
+  return sbUpsertOutreachContact(draft);
+}
+
+export async function deleteOutreachContact(id: string): Promise<void> {
+  return sbDeleteOutreachContact(id);
+}
+
+export async function runOutreach(dryRun: boolean, minRating = 3.5): Promise<OutreachRunResult> {
+  return sbRunOutreach(dryRun, minRating);
 }

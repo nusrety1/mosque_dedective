@@ -16,4 +16,10 @@ export const queryKeys = {
   adminMosques: (query: string, page = 1) => ['admin', 'mosques', query, page] as const,
   adminReviews: (status: string) => ['admin', 'reviews', status] as const,
   adminSuggestions: (status: string) => ['admin', 'suggestions', status] as const,
+  adminOutreachStats: ['admin', 'outreach', 'stats'] as const,
+  adminOutreachSettings: ['admin', 'outreach', 'settings'] as const,
+  adminOutreachContacts: ['admin', 'outreach', 'contacts'] as const,
+  adminOutreachCandidates: (minRating: number) =>
+    ['admin', 'outreach', 'candidates', minRating] as const,
+  adminOutreachSends: ['admin', 'outreach', 'sends'] as const,
 };
