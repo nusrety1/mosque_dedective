@@ -365,21 +365,22 @@ export function MosqueDetailPage() {
 
               <div className="card p-5">
                 <h2 className="text-base font-bold text-navy-950">Katkı yap</h2>
-                <div className="mt-3">
+                <div className="mt-3 flex flex-col gap-2">
+                  <Button block onClick={() => setReviewModal(true)}>
+                    <PenLine className="h-4 w-4" />
+                    Değerlendirme yaz
+                  </Button>
+                  <p className="text-center text-xs text-navy-500">
+                    Giriş yapmadan anonim değerlendirme yapabilirsin.
+                  </p>
                   <AuthGate
-                    title="Katkı için oturum gerekli"
-                    description="Yorum ve önerilerde bulunmak için hızlıca kayıt olabilir veya giriş yapabilirsin."
+                    title="Öneri için oturum gerekli"
+                    description="Önerilerde bulunmak için hızlıca kayıt olabilir veya giriş yapabilirsin."
                   >
-                    <div className="flex flex-col gap-2">
-                      <Button block onClick={() => setReviewModal(true)}>
-                        <PenLine className="h-4 w-4" />
-                        Değerlendirme yaz
-                      </Button>
-                      <Button variant="outline" block onClick={() => setSuggestionModal(true)}>
-                        <Lightbulb className="h-4 w-4" />
-                        Öneri gönder
-                      </Button>
-                    </div>
+                    <Button variant="outline" block onClick={() => setSuggestionModal(true)}>
+                      <Lightbulb className="h-4 w-4" />
+                      Öneri gönder
+                    </Button>
                   </AuthGate>
                 </div>
               </div>
@@ -416,15 +417,13 @@ export function MosqueDetailPage() {
                   Gözlemlerin, yönetimlerin harekete geçmesi için en güçlü aracımız.
                 </p>
                 <div className="mt-4">
-                  <AuthGate
-                    title="Yorum yazmak için giriş yap"
-                    description="Kayıt olmadan okuyabilirsin; yazmak için hızlı kayıt yeterli."
-                  >
-                    <Button block onClick={() => setReviewModal(true)}>
-                      <PenLine className="h-4 w-4" />
-                      Yorum yaz
-                    </Button>
-                  </AuthGate>
+                  <Button block onClick={() => setReviewModal(true)}>
+                    <PenLine className="h-4 w-4" />
+                    Yorum yaz
+                  </Button>
+                  <p className="mt-2 text-center text-xs text-navy-500">
+                    Giriş yapmadan da anonim olarak değerlendirebilirsin.
+                  </p>
                 </div>
               </div>
             </div>

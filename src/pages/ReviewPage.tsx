@@ -11,7 +11,6 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { Pagination } from '@/components/ui/Pagination';
 import { MosqueListItem } from '@/components/mosque/MosqueListItem';
 import { ReviewFormModal } from '@/components/forms/ReviewFormModal';
-import { AuthGate } from '@/components/auth/AuthGate';
 import { useSeo } from '@/hooks/useSeo';
 import type { MosqueCardData } from '@/components/mosque/MosqueCard';
 
@@ -61,7 +60,8 @@ export function ReviewPage() {
             Mescid değerlendir
           </h1>
           <p className="mt-1.5 text-sm text-navy-500">
-            Deneyimini paylaşmak istediğin mescidi seç, değerlendirme formunu doldur.
+            Deneyimini paylaşmak istediğin mescidi seç, değerlendirme formunu doldur. Giriş
+            yapmadan da anonim olarak değerlendirebilirsin.
           </p>
         </div>
 
@@ -76,11 +76,7 @@ export function ReviewPage() {
         ) : null}
 
         <div className="mt-6">
-          <AuthGate
-            title="Değerlendirme yazmak için giriş yap"
-            description="Mescidleri kayıt olmadan inceleyebilirsin; değerlendirme yazmak için hızlıca giriş yapman yeterli."
-          >
-            <div className="space-y-4">
+          <div className="space-y-4">
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-navy-400" />
                 <Input
@@ -140,8 +136,7 @@ export function ReviewPage() {
                   Yeni mescid ekle
                 </Link>
               </p>
-            </div>
-          </AuthGate>
+          </div>
         </div>
       </div>
 
