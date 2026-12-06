@@ -4,6 +4,7 @@ import { useAuth } from '@/context/AuthContext';
 import { Button, ButtonLink, buttonStyles } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { useSeo } from '@/hooks/useSeo';
+import { LogoMark } from '@/components/layout/Header';
 import { cn } from '@/lib/format';
 
 const ADMIN_NAV = [
@@ -58,10 +59,8 @@ export function AdminLayout() {
       <header className="border-b border-navy-800 bg-navy-950 text-white">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4">
           <Link to="/admin" className="focus-ring flex items-center gap-2.5 rounded-xl">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-base">
-              🕌
-            </span>
-            <span className="font-display text-sm font-extrabold leading-none">
+            <LogoMark className="h-9 w-9" />
+            <span className="font-display text-sm font-extrabold leading-none text-white">
               Mescid Dedektifi
               <span className="block text-[11px] font-semibold text-brand-300">Yönetim Paneli</span>
             </span>

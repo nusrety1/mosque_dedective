@@ -2,12 +2,14 @@ import { ThumbsUp } from 'lucide-react';
 import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
 import { Stars } from '@/components/ui/RatingStars';
+import { ImageLightbox } from '@/components/ui/ImageLightbox';
 import { useState } from 'react';
 import { cn, formatNumber, formatRelativeDate, ROLE_LABELS } from '@/lib/format';
 import type { Review } from '@/types';
 
 export function ReviewCard({ review }: { review: Review }) {
   const [helpful, setHelpful] = useState(false);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const count = review.helpfulCount + (helpful ? 1 : 0);
 
   return (
@@ -45,13 +47,20 @@ export function ReviewCard({ review }: { review: Review }) {
       {review.photos.length > 0 ? (
         <div className="mt-3 flex gap-2 overflow-x-auto no-scrollbar">
           {review.photos.map((photo, index) => (
-            <img
+            <button
               key={index}
-              src={photo}
-              alt="Kullanıcı fotoğrafı"
-              loading="lazy"
-              className="h-24 w-32 shrink-0 rounded-xl border border-navy-100 object-cover"
-            />
+              type="button"
+              onClick={() => setLightboxIndex(index)}
+              aria-label="Fotoğrafı büyüt"
+              className="focus-ring h-24 w-32 shrink-0 cursor-zoom-in overflow-hidden rounded-xl border border-navy-100"
+            >
+              <img
+                src={photo}
+                alt="Kullanıcı fotoğrafı"
+                loading="lazy"
+                className="h-full w-full object-cover"
+              />
+            </button>
           ))}
         </div>
       ) : null}
@@ -70,6 +79,15 @@ export function ReviewCard({ review }: { review: Review }) {
         </button>
         {review.status === 'pending' ? <span className="text-xs text-amber-600">Onay bekliyor</span> : null}
       </footer>
+
+      <ImageLightbox
+        images={review.photos}
+        index={lightboxIndex ?? 0}
+        open={lightboxIndex !== null}
+        onClose={() => setLightboxIndex(null)}
+        onIndexChange={setLightboxIndex}
+        alt="Kullanıcı fotoğrafı"
+      />
     </article>
   );
 }

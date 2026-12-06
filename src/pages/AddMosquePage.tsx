@@ -24,7 +24,7 @@ const PICK_ATTRIBUTION = '&copy; OpenStreetMap katkıcıları';
 
 const PICK_PIN_ICON = L.divIcon({
   className: 'mosque-pin-wrapper',
-  html: '<div class="mosque-pin" style="background:#059669"><span>🕌</span></div>',
+  html: '<div class="mosque-pin" style="background:#059669"><span><img src="/logo-mark.svg" alt="" style="width:16px;height:16px" /></span></div>',
   iconSize: [34, 34],
   iconAnchor: [17, 34],
 });

@@ -33,6 +33,7 @@ import { ScorePill } from '@/components/ui/ScorePill';
 import { Tabs } from '@/components/ui/Tabs';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { ImageLightbox } from '@/components/ui/ImageLightbox';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { RatingBar } from '@/components/mosque/RatingBar';
 import { AmenityChips } from '@/components/mosque/AmenityChips';
@@ -59,6 +60,7 @@ export function MosqueDetailPage() {
   const { coords: userCoords, status: locationStatus, locate } = useGeolocation();
   const [tab, setTab] = useState<TabValue>('overview');
   const [activePhoto, setActivePhoto] = useState(0);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const [reviewModal, setReviewModal] = useState(false);
   const [suggestionModal, setSuggestionModal] = useState(false);
   const [newReviews, setNewReviews] = useState<Review[]>([]);
@@ -209,13 +211,18 @@ export function MosqueDetailPage() {
       {/* Puan paneli + galeri */}
       <div className="mt-6 grid gap-5 lg:grid-cols-[1fr_340px]">
         <div className="space-y-3">
-          <div className="overflow-hidden rounded-3xl border border-navy-100 bg-navy-100">
+          <button
+            type="button"
+            onClick={() => setLightboxOpen(true)}
+            aria-label="Görseli büyüt"
+            className="focus-ring group block w-full cursor-zoom-in overflow-hidden rounded-3xl border border-navy-100 bg-navy-100"
+          >
             <img
               src={mosque.photos[activePhoto]}
               alt={mosque.name}
-              className="h-64 w-full object-cover sm:h-80"
+              className="h-64 w-full object-cover transition-transform duration-300 group-hover:scale-[1.02] sm:h-80"
             />
-          </div>
+          </button>
           {mosque.photos.length > 1 ? (
             <div className="flex gap-2 overflow-x-auto no-scrollbar">
               {mosque.photos.map((photo, index) => (
@@ -514,6 +521,15 @@ export function MosqueDetailPage() {
           </div>
         ) : null}
       </div>
+
+      <ImageLightbox
+        images={mosque.photos}
+        index={activePhoto}
+        open={lightboxOpen}
+        onClose={() => setLightboxOpen(false)}
+        onIndexChange={setActivePhoto}
+        alt={mosque.name}
+      />
 
       <ReviewFormModal
         open={reviewModal}
