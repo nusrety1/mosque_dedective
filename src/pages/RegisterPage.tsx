@@ -5,6 +5,7 @@ import { useAuth, type RegisterResult } from '@/context/AuthContext';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { Field, Input } from '@/components/ui/Field';
 import { Logo } from '@/components/layout/Header';
+import { AydinlatmaMetni } from '@/components/legal/AydinlatmaMetni';
 import { useSeo } from '@/hooks/useSeo';
 import { TR_PROVINCES } from '@/data/provinces';
 import { cn } from '@/lib/format';
@@ -284,21 +285,25 @@ export function RegisterPage() {
                 </span>
               </label>
 
-              <label className="flex items-start gap-3 rounded-2xl border border-navy-200 p-4">
-                <input
-                  type="checkbox"
-                  checked={consent}
-                  onChange={(event) => setConsent(event.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-navy-300 text-brand-600 focus:ring-brand-500"
-                />
-                <span className="text-sm text-navy-700">
-                  <span className="font-semibold text-navy-900">Aydınlatma metnini okudum, onaylıyorum.</span>
-                  <span className="mt-0.5 block text-xs text-navy-500">
-                    Verilerin yalnızca uygulama içi katkı amacıyla ve anonimleştirilerek kullanılacağını
-                    kabul ediyorum.
+              <div className="overflow-hidden rounded-2xl border border-navy-200">
+                <div className="max-h-44 overflow-y-auto px-4 py-3">
+                  <h3 className="text-sm font-bold text-navy-950">Aydınlatma Metni</h3>
+                  <div className="mt-2">
+                    <AydinlatmaMetni />
+                  </div>
+                </div>
+                <label className="flex items-start gap-3 border-t border-navy-100 bg-navy-50 px-4 py-3">
+                  <input
+                    type="checkbox"
+                    checked={consent}
+                    onChange={(event) => setConsent(event.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-navy-300 text-brand-600 focus:ring-brand-500"
+                  />
+                  <span className="text-sm font-semibold text-navy-900">
+                    Aydınlatma metnini okudum, onaylıyorum.
                   </span>
-                </span>
-              </label>
+                </label>
+              </div>
 
               <div className="rounded-2xl bg-brand-50/60 p-4 text-sm text-brand-800">
                 <p className="font-semibold">Özet</p>
