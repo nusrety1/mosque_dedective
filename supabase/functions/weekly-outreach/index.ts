@@ -8,7 +8,7 @@
  *   RESEND_API_KEY            Resend API anahtarı (zorunlu, kuru çalıştırmada opsiyonel)
  *   OUTREACH_FROM            Gönderen adresi, ör. "Mescid Dedektifi <bilgi@ornek.com>"
  *   OUTREACH_REPLY_TO        (opsiyonel) Yanıt adresi
- *   OUTREACH_SITE_URL        Site kök adresi (bağlantılar için), ör. https://mesciddedektifi.com
+ *   OUTREACH_SITE_URL        Site kök adresi (bağlantılar için), ör. https://mesciddedektifi.app
  *   OUTREACH_SUBJECT_PREFIX  (opsiyonel) Konu ön eki, ör. [Mescid Dedektifi]
  *   OUTREACH_SECRET          Zamanlayıcının (pg_cron) gönderdiği paylaşılan sır
  *   OUTREACH_MIN_RATING      (opsiyonel) Eşik puan, varsayılan 3.5
@@ -178,7 +178,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const expectedSecret = Deno.env.get('OUTREACH_SECRET') ?? '';
     const fromAddress = Deno.env.get('OUTREACH_FROM') ?? 'Mescid Dedektifi <onboarding@resend.dev>';
     const replyTo = Deno.env.get('OUTREACH_REPLY_TO') ?? '';
-    const siteUrl = endOfPath(Deno.env.get('OUTREACH_SITE_URL') ?? 'https://mesciddedektifi.com');
+    const siteUrl = endOfPath(Deno.env.get('OUTREACH_SITE_URL') ?? 'https://mesciddedektifi.app');
     const subjectPrefix = Deno.env.get('OUTREACH_SUBJECT_PREFIX') ?? '[Mescid Dedektifi]';
     const defaultMinRating = Number(Deno.env.get('OUTREACH_MIN_RATING') ?? '3.5');
     const defaultPeriodDays = Number(Deno.env.get('OUTREACH_PERIOD_DAYS') ?? '7');

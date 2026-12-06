@@ -120,7 +120,8 @@
   line-height: 1;
 }
 
-.mosque-pin > span svg {
+.mosque-pin > span svg,
+.mosque-pin > span img {
   width: 16px;
   height: 16px;
 }

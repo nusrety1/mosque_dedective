@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
+import { siteOrigin } from '@/lib/seo';
 import type { User, UserRole } from '@/types';
 
 export interface RegisterPayload {
@@ -117,10 +118,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const register = useCallback(async (payload: RegisterPayload): Promise<RegisterResult> => {
+    // Doğrulama e-postasındaki linkin gerçek site adresine yönlenmesi için
+    // mevcut origin'i Supabase'e bildiriyoruz. Boş bırakılırsa dashboard'daki
+    // Site URL (geliştirme sırasında localhost) kullanılır.
     const { data, error } = await supabase.auth.signUp({
       email: payload.email.trim(),
       password: payload.password,
       options: {
+        emailRedirectTo: `${siteOrigin()}/login`,
         data: {
           name: payload.name.trim(),
           city: payload.city,

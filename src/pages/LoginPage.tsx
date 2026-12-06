@@ -5,6 +5,7 @@ import { useAuth } from '@/context/AuthContext';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { Field, Input } from '@/components/ui/Field';
 import { Logo } from '@/components/layout/Header';
+import { AydinlatmaMetni } from '@/components/legal/AydinlatmaMetni';
 import { useSeo } from '@/hooks/useSeo';
 
 export function LoginPage() {
@@ -15,6 +16,7 @@ export function LoginPage() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [consent, setConsent] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,6 +35,10 @@ export function LoginPage() {
     }
     if (password.length < 6) {
       setError('Şifre en az 6 karakter olmalı.');
+      return;
+    }
+    if (!consent) {
+      setError('Giriş yapmak için aydınlatma metnini onaylayın.');
       return;
     }
     setError(null);
@@ -78,9 +84,29 @@ export function LoginPage() {
             />
           </Field>
 
+          <div className="overflow-hidden rounded-2xl border border-navy-200">
+            <div className="max-h-44 overflow-y-auto px-4 py-3">
+              <h3 className="text-sm font-bold text-navy-950">Aydınlatma Metni</h3>
+              <div className="mt-2">
+                <AydinlatmaMetni />
+              </div>
+            </div>
+            <label className="flex items-start gap-3 border-t border-navy-100 bg-navy-50 px-4 py-3">
+              <input
+                type="checkbox"
+                checked={consent}
+                onChange={(event) => setConsent(event.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-navy-300 text-brand-600 focus:ring-brand-500"
+              />
+              <span className="text-sm font-semibold text-navy-900">
+                Aydınlatma metnini okudum, onaylıyorum.
+              </span>
+            </label>
+          </div>
+
           {error ? <p className="text-sm font-medium text-rose-600">{error}</p> : null}
 
-          <Button type="submit" block size="lg" disabled={pending}>
+          <Button type="submit" block size="lg" disabled={pending || !consent}>
             {pending ? 'Giriş yapılıyor...' : 'Giriş yap'}
             {!pending ? <ArrowRight className="h-4 w-4" /> : null}
           </Button>

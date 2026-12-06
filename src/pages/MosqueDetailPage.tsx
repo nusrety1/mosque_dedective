@@ -33,6 +33,7 @@ import { ScorePill } from '@/components/ui/ScorePill';
 import { Tabs } from '@/components/ui/Tabs';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { ImageLightbox } from '@/components/ui/ImageLightbox';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { RatingBar } from '@/components/mosque/RatingBar';
 import { AmenityChips } from '@/components/mosque/AmenityChips';
@@ -59,6 +60,7 @@ export function MosqueDetailPage() {
   const { coords: userCoords, status: locationStatus, locate } = useGeolocation();
   const [tab, setTab] = useState<TabValue>('overview');
   const [activePhoto, setActivePhoto] = useState(0);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const [reviewModal, setReviewModal] = useState(false);
   const [suggestionModal, setSuggestionModal] = useState(false);
   const [newReviews, setNewReviews] = useState<Review[]>([]);
@@ -209,13 +211,18 @@ export function MosqueDetailPage() {
       {/* Puan paneli + galeri */}
       <div className="mt-6 grid gap-5 lg:grid-cols-[1fr_340px]">
         <div className="space-y-3">
-          <div className="overflow-hidden rounded-3xl border border-navy-100 bg-navy-100">
+          <button
+            type="button"
+            onClick={() => setLightboxOpen(true)}
+            aria-label="Görseli büyüt"
+            className="focus-ring group block w-full cursor-zoom-in overflow-hidden rounded-3xl border border-navy-100 bg-navy-100"
+          >
             <img
               src={mosque.photos[activePhoto]}
               alt={mosque.name}
-              className="h-64 w-full object-cover sm:h-80"
+              className="h-64 w-full object-cover transition-transform duration-300 group-hover:scale-[1.02] sm:h-80"
             />
-          </div>
+          </button>
           {mosque.photos.length > 1 ? (
             <div className="flex gap-2 overflow-x-auto no-scrollbar">
               {mosque.photos.map((photo, index) => (
@@ -365,21 +372,22 @@ export function MosqueDetailPage() {
 
               <div className="card p-5">
                 <h2 className="text-base font-bold text-navy-950">Katkı yap</h2>
-                <div className="mt-3">
+                <div className="mt-3 flex flex-col gap-2">
+                  <Button block onClick={() => setReviewModal(true)}>
+                    <PenLine className="h-4 w-4" />
+                    Değerlendirme yaz
+                  </Button>
+                  <p className="text-center text-xs text-navy-500">
+                    Giriş yapmadan anonim değerlendirme yapabilirsin.
+                  </p>
                   <AuthGate
-                    title="Katkı için oturum gerekli"
-                    description="Yorum ve önerilerde bulunmak için hızlıca kayıt olabilir veya giriş yapabilirsin."
+                    title="Öneri için oturum gerekli"
+                    description="Önerilerde bulunmak için hızlıca kayıt olabilir veya giriş yapabilirsin."
                   >
-                    <div className="flex flex-col gap-2">
-                      <Button block onClick={() => setReviewModal(true)}>
-                        <PenLine className="h-4 w-4" />
-                        Değerlendirme yaz
-                      </Button>
-                      <Button variant="outline" block onClick={() => setSuggestionModal(true)}>
-                        <Lightbulb className="h-4 w-4" />
-                        Öneri gönder
-                      </Button>
-                    </div>
+                    <Button variant="outline" block onClick={() => setSuggestionModal(true)}>
+                      <Lightbulb className="h-4 w-4" />
+                      Öneri gönder
+                    </Button>
                   </AuthGate>
                 </div>
               </div>
@@ -416,15 +424,13 @@ export function MosqueDetailPage() {
                   Gözlemlerin, yönetimlerin harekete geçmesi için en güçlü aracımız.
                 </p>
                 <div className="mt-4">
-                  <AuthGate
-                    title="Yorum yazmak için giriş yap"
-                    description="Kayıt olmadan okuyabilirsin; yazmak için hızlı kayıt yeterli."
-                  >
-                    <Button block onClick={() => setReviewModal(true)}>
-                      <PenLine className="h-4 w-4" />
-                      Yorum yaz
-                    </Button>
-                  </AuthGate>
+                  <Button block onClick={() => setReviewModal(true)}>
+                    <PenLine className="h-4 w-4" />
+                    Yorum yaz
+                  </Button>
+                  <p className="mt-2 text-center text-xs text-navy-500">
+                    Giriş yapmadan da anonim olarak değerlendirebilirsin.
+                  </p>
                 </div>
               </div>
             </div>
@@ -515,6 +521,15 @@ export function MosqueDetailPage() {
           </div>
         ) : null}
       </div>
+
+      <ImageLightbox
+        images={mosque.photos}
+        index={activePhoto}
+        open={lightboxOpen}
+        onClose={() => setLightboxOpen(false)}
+        onIndexChange={setActivePhoto}
+        alt={mosque.name}
+      />
 
       <ReviewFormModal
         open={reviewModal}

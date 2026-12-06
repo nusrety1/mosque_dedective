@@ -85,7 +85,7 @@ export interface ReviewRatings {
 export interface Review {
   id: string;
   mosqueId: string;
-  authorId: string;
+  authorId: string | null;
   authorName: string;
   authorRole: UserRole;
   ratings: ReviewRatings;

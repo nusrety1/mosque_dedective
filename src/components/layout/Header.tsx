@@ -17,14 +17,11 @@ export const NAV_ITEMS = [
 
 export function LogoMark({ className }: { className?: string }) {
   return (
-    <span
-      className={cn(
-        'grid place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-base shadow-soft',
-        className ?? 'h-9 w-9',
-      )}
-    >
-      🕌
-    </span>
+    <img
+      src="/logo-mark.svg"
+      alt="Mescid Dedektifi"
+      className={cn('rounded-xl shadow-soft', className ?? 'h-9 w-9')}
+    />
   );
 }
 
@@ -33,7 +30,7 @@ export function Logo({ compact = false }: { compact?: boolean }) {
     <Link to="/" className="focus-ring flex items-center gap-2.5 rounded-xl">
       <LogoMark />
       {!compact ? (
-        <span className="font-display text-base font-extrabold leading-none text-navy-950">
+        <span className="font-display text-xl font-extrabold leading-none tracking-tight text-navy-950">
           Mescid
           <span className="text-brand-700"> Dedektifi</span>
         </span>
@@ -115,7 +112,7 @@ export function Header() {
             {menuOpen ? (
               <X className="h-5 w-5" />
             ) : (
-              <LogoMark className="h-9 w-9 text-base" />
+              <LogoMark className="h-9 w-9" />
             )}
           </button>
         </div>

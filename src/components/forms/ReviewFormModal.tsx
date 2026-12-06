@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { ImagePlus, Loader2, X } from 'lucide-react';
+import { ImagePlus, Info, Loader2, X } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Field, Textarea } from '@/components/ui/Field';
@@ -58,6 +58,7 @@ export function ReviewFormModal({
   const inputRef = useRef<HTMLInputElement>(null);
   const [scores, setScores] = useState<Record<CriterionKey, number>>(EMPTY_SCORES);
   const [comment, setComment] = useState('');
+  const [showName, setShowName] = useState(false);
   const [photos, setPhotos] = useState<PhotoDraft[]>([]);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -85,6 +86,7 @@ export function ReviewFormModal({
   const reset = () => {
     setScores(EMPTY_SCORES);
     setComment('');
+    setShowName(false);
     clearPhotos();
     setUploading(false);
     setError(null);
@@ -152,6 +154,7 @@ export function ReviewFormModal({
         ratings: { overall, cleanliness: scores.cleanliness, accessibility: scores.accessibility },
         comment: comment.trim(),
         photos: photoUrls,
+        showName,
       });
     } catch (caught) {
       setUploading(false);
@@ -173,6 +176,17 @@ export function ReviewFormModal({
       size="md"
     >
       <div className="space-y-5">
+        {!user ? (
+          <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            <Info className="mt-0.5 h-4 w-4 shrink-0" />
+            <p>
+              <span className="font-semibold">Bu yorumu anonim olarak yapıyorsunuz.</span> Giriş
+              yapmadığınız için değerlendirmeniz isminiz olmadan, &quot;Anonim&quot; olarak
+              yayınlanacak.
+            </p>
+          </div>
+        ) : null}
+
         <div className="space-y-4 rounded-2xl bg-navy-50 p-4">
           {CRITERIA.map((criterion) => (
             <div key={criterion.key} className="flex flex-wrap items-center justify-between gap-2">
@@ -207,56 +221,84 @@ export function ReviewFormModal({
           />
         </Field>
 
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-semibold text-navy-800">Fotoğraflar</span>
-            <span className="text-xs text-navy-500">
-              {photos.length}/{MAX_REVIEW_PHOTOS}
-            </span>
-          </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {photos.map((photo) => (
-              <div
-                key={photo.id}
-                className="relative aspect-square overflow-hidden rounded-xl border border-navy-100"
-              >
-                <img src={photo.previewUrl} alt="Yüklenecek fotoğraf" className="h-full w-full object-cover" />
+        {user ? (
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-semibold text-navy-800">Fotoğraflar</span>
+              <span className="text-xs text-navy-500">
+                {photos.length}/{MAX_REVIEW_PHOTOS}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {photos.map((photo) => (
+                <div
+                  key={photo.id}
+                  className="relative aspect-square overflow-hidden rounded-xl border border-navy-100"
+                >
+                  <img src={photo.previewUrl} alt="Yüklenecek fotoğraf" className="h-full w-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => removePhoto(photo.id)}
+                    aria-label="Fotoğrafı kaldır"
+                    className="focus-ring absolute right-1.5 top-1.5 grid h-7 w-7 place-items-center rounded-full bg-navy-950/70 text-white transition-colors hover:bg-navy-950"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+              {photos.length < MAX_REVIEW_PHOTOS ? (
                 <button
                   type="button"
-                  onClick={() => removePhoto(photo.id)}
-                  aria-label="Fotoğrafı kaldır"
-                  className="focus-ring absolute right-1.5 top-1.5 grid h-7 w-7 place-items-center rounded-full bg-navy-950/70 text-white transition-colors hover:bg-navy-950"
+                  onClick={() => inputRef.current?.click()}
+                  className="focus-ring flex aspect-square flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-navy-200 text-navy-500 transition-colors hover:border-brand-300 hover:bg-brand-50/40 hover:text-brand-700"
                 >
-                  <X className="h-4 w-4" />
+                  <ImagePlus className="h-5 w-5" />
+                  <span className="text-xs font-semibold">Fotoğraf ekle</span>
                 </button>
-              </div>
-            ))}
-            {photos.length < MAX_REVIEW_PHOTOS ? (
-              <button
-                type="button"
-                onClick={() => inputRef.current?.click()}
-                className="focus-ring flex aspect-square flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-navy-200 text-navy-500 transition-colors hover:border-brand-300 hover:bg-brand-50/40 hover:text-brand-700"
-              >
-                <ImagePlus className="h-5 w-5" />
-                <span className="text-xs font-semibold">Fotoğraf ekle</span>
-              </button>
-            ) : null}
+              ) : null}
+            </div>
+            <p className="text-xs text-navy-500">
+              Temizlik, abdesthane veya tabela fotoğrafı ekleyerek gözlemini güçlendir. (JPEG/PNG/WEBP, en fazla 5 MB)
+            </p>
+            <input
+              ref={inputRef}
+              type="file"
+              accept="image/*"
+              multiple
+              className="hidden"
+              onChange={(event) => {
+                handleFiles(event.target.files);
+                event.target.value = '';
+              }}
+            />
           </div>
-          <p className="text-xs text-navy-500">
-            Temizlik, abdesthane veya tabela fotoğrafı ekleyerek gözlemini güçlendir. (JPEG/PNG/WEBP, en fazla 5 MB)
-          </p>
-          <input
-            ref={inputRef}
-            type="file"
-            accept="image/*"
-            multiple
-            className="hidden"
-            onChange={(event) => {
-              handleFiles(event.target.files);
-              event.target.value = '';
-            }}
-          />
-        </div>
+        ) : (
+          <div className="flex items-start gap-2.5 rounded-2xl border border-navy-100 bg-white px-4 py-3 text-sm text-navy-600">
+            <ImagePlus className="mt-0.5 h-4 w-4 shrink-0 text-navy-400" />
+            <span>
+              <span className="font-semibold text-navy-800">Fotoğraf eklemek için giriş yapın.</span>{' '}
+              Anonim değerlendirmeler puan ve yorumdan oluşur; fotoğraf yükleyebilmek için oturum
+              açmanız gerekir.
+            </span>
+          </div>
+        )}
+
+        {user ? (
+          <label className="flex items-start gap-2.5 rounded-2xl border border-navy-100 bg-white px-4 py-3 text-sm text-navy-700">
+            <input
+              type="checkbox"
+              checked={showName}
+              onChange={(event) => setShowName(event.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-navy-300"
+            />
+            <span>
+              <span className="font-semibold text-navy-800">İsmim görünsün</span>
+              <span className="mt-0.5 block text-xs text-navy-500">
+                İşaretlemezsen ismin maskelenir (örn. N**** Y****); diğer kullanıcılar gerçek adını göremez.
+              </span>
+            </span>
+          </label>
+        ) : null}
 
         {error ? <p className="text-sm font-medium text-rose-600">{error}</p> : null}
 
