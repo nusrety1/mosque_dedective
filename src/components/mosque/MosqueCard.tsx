@@ -2,7 +2,7 @@ import { MapPin } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Stars } from '@/components/ui/RatingStars';
 import { Badge } from '@/components/ui/Badge';
-import { formatDistance, formatNumber, PLACE_TYPE_LABELS, VENUE_TYPE_LABELS, cn } from '@/lib/format';
+import { formatDistance, formatNumber, mosqueCover, PLACE_TYPE_LABELS, VENUE_TYPE_LABELS, cn } from '@/lib/format';
 import type { Mosque } from '@/types';
 
 export interface MosqueCardData extends Mosque {
@@ -31,7 +31,7 @@ export function MosqueCard({ mosque, emphasis = 'default' }: MosqueCardProps) {
     >
       <div className="relative h-40 overflow-hidden bg-navy-100">
         <img
-          src={mosque.photos[0]}
+          src={mosqueCover(mosque)}
           alt={mosque.name}
           loading="lazy"
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"

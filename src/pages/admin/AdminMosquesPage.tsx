@@ -10,7 +10,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { AdminMosqueFormModal } from '@/components/admin/AdminMosqueFormModal';
 import { deleteAdminMosque, fetchAdminMosques, setMosqueVerified } from '@/lib/api';
 import { queryKeys } from '@/lib/queryKeys';
-import { PLACE_TYPE_LABELS, VENUE_TYPE_LABELS, formatNumber } from '@/lib/format';
+import { PLACE_TYPE_LABELS, VENUE_TYPE_LABELS, formatNumber, mosqueCover } from '@/lib/format';
 import type { Mosque } from '@/types';
 
 const PAGE_SIZE = 20;
@@ -113,9 +113,9 @@ export function AdminMosquesPage() {
           <ul className="space-y-2">
             {mosques.map((mosque) => (
               <li key={mosque.id} className="card flex flex-wrap items-center gap-4 p-4">
-                {mosque.photos[0] ? (
+                {mosqueCover(mosque) ? (
                   <img
-                    src={mosque.photos[0]}
+                    src={mosqueCover(mosque)}
                     alt={mosque.name}
                     loading="lazy"
                     className="h-16 w-20 shrink-0 rounded-xl border border-navy-100 object-cover"

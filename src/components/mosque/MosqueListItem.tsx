@@ -1,7 +1,7 @@
 import { MessageSquare, MapPin } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ScorePill } from '@/components/ui/ScorePill';
-import { formatDistance, formatNumber, VENUE_TYPE_LABELS } from '@/lib/format';
+import { formatDistance, formatNumber, mosqueCover, VENUE_TYPE_LABELS } from '@/lib/format';
 import type { MosqueCardData } from '@/components/mosque/MosqueCard';
 
 interface MosqueListItemProps {
@@ -22,7 +22,7 @@ export function MosqueListItem({ mosque, rank }: MosqueListItemProps) {
       ) : null}
 
       <img
-        src={mosque.photos[0]}
+        src={mosqueCover(mosque)}
         alt={mosque.name}
         loading="lazy"
         className="h-14 w-14 shrink-0 rounded-xl object-cover"

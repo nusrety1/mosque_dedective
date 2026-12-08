@@ -59,6 +59,7 @@ function build(seed: MosqueSeed): Mosque {
     description: seed.description,
     directions: seed.directions ?? DEFAULT_DIRECTIONS[seed.venueType],
     photos: seed.photos,
+    coverPhoto: null,
     amenities: seed.amenities,
     capacity: seed.capacity,
     verified: seed.verified ?? false,

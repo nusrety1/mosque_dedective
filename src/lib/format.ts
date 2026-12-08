@@ -1,4 +1,5 @@
 import type {
+  Mosque,
   MosqueAmenity,
   PlaceType,
   SuggestionStatus,
@@ -9,6 +10,11 @@ import type {
 
 export function cn(...classes: Array<string | false | null | undefined>): string {
   return classes.filter(Boolean).join(' ');
+}
+
+/** Kart/vitrin için kapak görseli: önce cover_photo, yoksa ilk mescid fotoğrafı. */
+export function mosqueCover(mosque: Pick<Mosque, 'coverPhoto' | 'photos'>): string | undefined {
+  return mosque.coverPhoto ?? mosque.photos[0];
 }
 
 export const AMENITY_LABELS: Record<MosqueAmenity, string> = {

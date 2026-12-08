@@ -150,6 +150,8 @@ export interface AdminMosqueDraft {
   directions: string;
   amenities: MosqueAmenity[];
   photos: string[];
+  /** Vitrin (kapak) görseli. Boş string = otomatik (yorum fotoğrafından rastgele). */
+  coverPhoto: string;
   capacity: number;
   verified: boolean;
   lat: number;

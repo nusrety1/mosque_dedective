@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ImagePlus, Loader2, Trash2, X } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { Field, Input, Select, Textarea } from '@/components/ui/Field';
 import {
   deleteOutreachContact,
+  fetchMosqueReviews,
   fetchOutreachContacts,
   updateAdminMosque,
   upsertOutreachContact,
@@ -71,6 +72,7 @@ export function AdminMosqueFormModal({ mosque, open, onClose }: AdminMosqueFormM
   const [verified, setVerified] = useState(mosque.verified);
   const [amenities, setAmenities] = useState<MosqueAmenity[]>(mosque.amenities);
   const [photos, setPhotos] = useState<string[]>(mosque.photos);
+  const [coverPhoto, setCoverPhoto] = useState<string>(mosque.coverPhoto ?? '');
   const [newPhotos, setNewPhotos] = useState<PhotoDraft[]>([]);
   const [lat, setLat] = useState(String(mosque.point.lat));
   const [lng, setLng] = useState(String(mosque.point.lng));
@@ -89,6 +91,18 @@ export function AdminMosqueFormModal({ mosque, open, onClose }: AdminMosqueFormM
 
   const venueContact =
     contacts?.find((contact) => contact.scope === 'venue' && contact.mosqueId === mosque.id) ?? null;
+
+  // Vitrin görseli adayları: mescid fotoğrafları + yorumlardaki fotoğraflar.
+  const { data: reviews } = useQuery({
+    queryKey: queryKeys.reviews(mosque.id),
+    queryFn: () => fetchMosqueReviews(mosque.id),
+    enabled: open,
+  });
+
+  const coverCandidates = useMemo(() => {
+    const list = [...photos, ...(reviews ?? []).flatMap((review) => review.photos)];
+    return Array.from(new Set(list.filter(Boolean)));
+  }, [photos, reviews]);
 
   // Mevcut sorumlu kuruluş adresi yüklendiğinde forma yansıt.
   useEffect(() => {
@@ -199,6 +213,7 @@ export function AdminMosqueFormModal({ mosque, open, onClose }: AdminMosqueFormM
           directions: directions.trim(),
           amenities,
           photos: [...photos, ...uploaded],
+          coverPhoto,
           capacity: Number(capacity) || 0,
           verified,
           lat: Number(lat),
@@ -393,6 +408,46 @@ export function AdminMosqueFormModal({ mosque, open, onClose }: AdminMosqueFormM
               event.target.value = '';
             }}
           />
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-semibold text-navy-800">Vitrin görseli</span>
+            <button
+              type="button"
+              onClick={() => setCoverPhoto('')}
+              className="focus-ring rounded-full text-xs font-semibold text-brand-700 hover:text-brand-800"
+            >
+              Otomatik (rastgele)
+            </button>
+          </div>
+          <p className="text-xs text-navy-500">
+            Kartlarda ve vitrinde gösterilecek görsel. Boş bırakılırsa yorum fotoğraflarından rastgele seçilir.
+          </p>
+          {coverCandidates.length > 0 ? (
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+              {coverCandidates.map((photo) => (
+                <button
+                  key={photo}
+                  type="button"
+                  onClick={() => setCoverPhoto(photo)}
+                  aria-label="Vitrin görseli olarak seç"
+                  className={cn(
+                    'focus-ring relative aspect-square overflow-hidden rounded-xl border-2 transition-all',
+                    coverPhoto === photo
+                      ? 'border-brand-600 ring-2 ring-brand-200'
+                      : 'border-transparent opacity-80 hover:opacity-100',
+                  )}
+                >
+                  <img src={photo} alt="" className="h-full w-full object-cover" />
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs text-navy-500">
+              Seçilebilecek görsel yok. Fotoğraf ekleyin veya bir yorum fotoğrafı bekleyin.
+            </p>
+          )}
         </div>
 
         {error ? <p className="text-sm font-medium text-rose-600">{error}</p> : null}

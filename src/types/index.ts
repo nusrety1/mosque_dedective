@@ -64,6 +64,8 @@ export interface Mosque {
   /** "Nerede aramalı / nasıl bulunur" tarifi. */
   directions: string;
   photos: string[];
+  /** Kartlarda/vitrinde gösterilen kapak görseli. Boşsa yorum fotoğraflarından otomatik seçilir. */
+  coverPhoto: string | null;
   amenities: MosqueAmenity[];
   capacity: number;
   verified: boolean;

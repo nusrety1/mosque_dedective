@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import {
@@ -86,6 +86,22 @@ export function MosqueDetailPage() {
     enabled: Boolean(mosqueId),
   });
 
+  // Kapak + mescid fotoğrafları + yorumlardaki fotoğraflar tek galeride birleşir.
+  const galleryPhotos = useMemo(() => {
+    const list = [
+      ...(mosque?.coverPhoto ? [mosque.coverPhoto] : []),
+      ...(mosque?.photos ?? []),
+      ...newReviews.flatMap((review) => review.photos),
+      ...(reviews ?? []).flatMap((review) => review.photos),
+    ];
+    return Array.from(new Set(list.filter(Boolean)));
+  }, [mosque, reviews, newReviews]);
+
+  // Farklı bir mescide geçildiğinde galeri seçimini başa al.
+  useEffect(() => {
+    setActivePhoto(0);
+  }, [slug]);
+
   // Arama sonuçları için "«Mescid adı» — ilçe, il" başlığı ve zengin sonuç şeması.
   useSeo(
     {
@@ -95,7 +111,7 @@ export function MosqueDetailPage() {
         : SITE_DESCRIPTION,
       path: `/mosques/${slug}`,
       noindex: !isLoading && !mosque,
-      image: mosque?.photos[0],
+      image: mosque?.coverPhoto ?? mosque?.photos[0],
       jsonLd: mosque
         ? [
             buildMosqueJsonLd(mosque),
@@ -218,14 +234,14 @@ export function MosqueDetailPage() {
             className="focus-ring group block w-full cursor-zoom-in overflow-hidden rounded-3xl border border-navy-100 bg-navy-100"
           >
             <img
-              src={mosque.photos[activePhoto]}
+              src={galleryPhotos[activePhoto]}
               alt={mosque.name}
               className="h-64 w-full object-cover transition-transform duration-300 group-hover:scale-[1.02] sm:h-80"
             />
           </button>
-          {mosque.photos.length > 1 ? (
+          {galleryPhotos.length > 1 ? (
             <div className="flex gap-2 overflow-x-auto no-scrollbar">
-              {mosque.photos.map((photo, index) => (
+              {galleryPhotos.map((photo, index) => (
                 <button
                   key={photo}
                   type="button"
@@ -523,7 +539,7 @@ export function MosqueDetailPage() {
       </div>
 
       <ImageLightbox
-        images={mosque.photos}
+        images={galleryPhotos}
         index={activePhoto}
         open={lightboxOpen}
         onClose={() => setLightboxOpen(false)}
