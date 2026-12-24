@@ -48,6 +48,10 @@ export const router = createBrowserRouter([
         lazy: async () => ({ Component: (await import('@/pages/PrivacyPage')).PrivacyPage }),
       },
       {
+        path: 'delete-account',
+        lazy: async () => ({ Component: (await import('@/pages/DeleteAccountPage')).DeleteAccountPage }),
+      },
+      {
         path: '*',
         lazy: async () => ({ Component: (await import('@/pages/NotFoundPage')).NotFoundPage }),
       },

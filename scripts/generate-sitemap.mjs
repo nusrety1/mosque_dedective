@@ -18,6 +18,7 @@ const STATIC_ROUTES = [
   { path: '/map', changefreq: 'weekly', priority: '0.7' },
   { path: '/leaderboard', changefreq: 'weekly', priority: '0.6' },
   { path: '/about', changefreq: 'monthly', priority: '0.5' },
+  { path: '/delete-account', changefreq: 'yearly', priority: '0.3' },
 ];
 
 const env = loadEnv('production', process.cwd(), 'VITE_');

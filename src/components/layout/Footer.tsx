@@ -55,6 +55,11 @@ export function Footer() {
                 Amaç ve Kapsam
               </Link>
             </li>
+            <li>
+              <Link className="hover:text-brand-700" to="/delete-account">
+                Hesap Silme
+              </Link>
+            </li>
           </ul>
         </div>
       </div>

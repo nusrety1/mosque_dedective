@@ -36,6 +36,22 @@ export async function uploadReviewPhoto(file: File, userId: string): Promise<str
   return data.publicUrl;
 }
 
+/** Kullanıcının yüklediği tüm yorum fotoğraflarını siler (hesap silme akışı). */
+export async function deleteUserReviewPhotos(userId: string): Promise<void> {
+  const bucket = supabase.storage.from(REVIEW_PHOTO_BUCKET);
+  const failure = 'Fotoğrafların silinemedi. Lütfen tekrar dene.';
+
+  // Silinenler listeden düştüğü için her turda ilk sayfa yeniden okunur.
+  for (;;) {
+    const { data: files, error: listError } = await bucket.list(userId, { limit: 100 });
+    if (listError) throw new Error(failure);
+    if (files.length === 0) return;
+
+    const { data: removed, error } = await bucket.remove(files.map((file) => `${userId}/${file.name}`));
+    if (error || removed.length === 0) throw new Error(failure);
+  }
+}
+
 /**
  * Mescid fotoğrafını Supabase Storage'a yükler ve herkese açık URL'ini döndürür.
  * Yalnızca yönetici yükleyebilir (RLS).

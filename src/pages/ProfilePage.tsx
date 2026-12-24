@@ -198,6 +198,9 @@ export function ProfilePage() {
                     <LogOut className="h-4 w-4" />
                     Çıkış yap
                   </Button>
+                  <ButtonLink to="/delete-account" variant="ghost">
+                    Hesabımı sil
+                  </ButtonLink>
                 </div>
               </div>
             ) : null}

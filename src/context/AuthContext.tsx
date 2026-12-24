@@ -1,7 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
+import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { siteOrigin } from '@/lib/seo';
+import { deleteUserReviewPhotos } from '@/lib/storage';
 import type { User, UserRole } from '@/types';
 
 export interface RegisterPayload {
@@ -25,6 +27,8 @@ interface AuthContextValue {
   register: (payload: RegisterPayload) => Promise<RegisterResult>;
   continueAsGuest: () => void;
   logout: () => Promise<void>;
+  /** Şifreyi doğrular, ardından hesabı ve bağlı verileri kalıcı olarak siler. */
+  deleteAccount: (password: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -72,6 +76,7 @@ function metaToUser(authUser: SupabaseUser): User {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const queryClient = useQueryClient();
 
   // Oturumu ve profili takip et.
   useEffect(() => {
@@ -158,6 +163,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }, []);
 
+  const deleteAccount = useCallback(
+    async (password: string) => {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const current = sessionData.session?.user;
+      if (!current?.email) throw new Error('Hesabını silmek için giriş yapmalısın.');
+
+      const { error: authError } = await supabase.auth.signInWithPassword({
+        email: current.email,
+        password,
+      });
+      if (authError) {
+        throw new Error(
+          authError.code === 'invalid_credentials'
+            ? 'Şifre hatalı. Lütfen tekrar dene.'
+            : 'Şifre doğrulanamadı. Lütfen biraz sonra tekrar dene.',
+        );
+      }
+
+      // Fotoğraflar geri getirilemez; sunucu silmeye izin vermiyorsa onlara dokunma.
+      const { error: checkError } = await supabase.rpc('delete_my_account', { p_check_only: true });
+      if (checkError) throw new Error('Hesap şu anda silinemiyor. Lütfen biraz sonra tekrar dene.');
+
+      // Önce fotoğraflar: hesap silindikten sonra yarım kalan silme yeniden denenemez.
+      await deleteUserReviewPhotos(current.id);
+      const { error } = await supabase.rpc('delete_my_account');
+      if (error) throw new Error('Hesap silinemedi. Lütfen tekrar dene.');
+
+      await supabase.auth.signOut({ scope: 'local' });
+      setUser(null);
+      queryClient.clear();
+    },
+    [queryClient],
+  );
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
@@ -168,8 +207,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       register,
       continueAsGuest,
       logout,
+      deleteAccount,
     }),
-    [user, login, register, continueAsGuest, logout],
+    [user, login, register, continueAsGuest, logout, deleteAccount],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
